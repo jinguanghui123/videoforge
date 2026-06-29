@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VideoForge Pro — Script to Video, One Click</title>
+  <meta name="description" content="Turn any script or topic into a finished short video with voiceover, music, and stock footage. Built for faceless creators and indie ecom sellers.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif; }
+    .gradient-brand { background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); }
+    .gradient-brand-text { background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .gradient-cta { background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%); transition: all .2s; }
+    .gradient-cta:hover { background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%); box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.6); transform: translateY(-1px); }
+    .glass { backdrop-filter: blur(10px); background: rgba(255,255,255,0.7); }
+    [x-cloak] { display: none !important; }
+    .hero-grid { background-image: linear-gradient(rgba(124,58,237,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,58,237,.04) 1px, transparent 1px); background-size: 32px 32px; }
+    .animate-fadeup { animation: fadeup .6s ease both; }
+    @keyframes fadeup { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-white text-zinc-900 antialiased"
+  x-data="landing()" x-init="init()" :class="lang === 'zh' ? 'zh' : 'en'">
+
+<!-- ============ Nav ============ -->
+<header class="fixed top-0 inset-x-0 z-40 glass border-b border-zinc-200/60">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <a href="#top" class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg gradient-brand flex items-center justify-center text-white font-black">VF</div>
+      <span class="font-bold text-lg">VideoForge <span class="text-violet-600">Pro</span></span>
+    </a>
+    <nav class="hidden md:flex items-center gap-7 text-sm text-zinc-600">
+      <a href="#features" class="hover:text-zinc-900" x-text="t.nav_features"></a>
+      <a href="#how" class="hover:text-zinc-900" x-text="t.nav_how"></a>
+      <a href="#pricing" class="hover:text-zinc-900" x-text="t.nav_pricing"></a>
+      <a href="#faq" class="hover:text-zinc-900" x-text="t.nav_faq"></a>
+    </nav>
+    <div class="hidden md:flex items-center gap-3">
+      <!-- Lang toggle -->
+      <button @click="toggleLang()" class="text-xs px-2 py-1 rounded border border-zinc-200 hover:border-violet-300 text-zinc-600 font-medium"
+        x-text="lang === 'en' ? '中文' : 'EN'"></button>
+      <a href="index.html" class="text-sm text-zinc-600 hover:text-zinc-900" x-text="t.nav_signin"></a>
+      <a href="index.html" class="text-sm font-semibold px-4 py-2 rounded-lg gradient-cta text-white" x-text="t.nav_tryfree"></a>
+    </div>
+    <div class="md:flex items-center gap-2 hidden">
+    </div>
+    <button @click="mobileMenu = !mobileMenu" class="md:hidden p-2 -mr-2 flex items-center gap-2">
+      <button @click.stop="toggleLang()" class="text-xs px-2 py-1 rounded border border-zinc-200 text-zinc-600 font-medium"
+        x-text="lang === 'en' ? '中文' : 'EN'"></button>
+      <i data-lucide="menu" class="w-6 h-6"></i>
+    </button>
+  </div>
+  <div x-show="mobileMenu" x-cloak class="md:hidden border-t border-zinc-200 bg-white px-4 py-3 space-y-2 text-sm">
+    <a href="#features" @click="mobileMenu=false" class="block py-1.5" x-text="t.nav_features"></a>
+    <a href="#how" @click="mobileMenu=false" class="block py-1.5" x-text="t.nav_how"></a>
+    <a href="#pricing" @click="mobileMenu=false" class="block py-1.5" x-text="t.nav_pricing"></a>
+    <a href="#faq" @click="mobileMenu=false" class="block py-1.5" x-text="t.nav_faq"></a>
+    <a href="index.html" class="block py-2 mt-2 text-center font-semibold rounded-lg gradient-cta text-white" x-text="t.nav_tryfree"></a>
+  </div>
+</header>
+
+<!-- ============ Hero ============ -->
+<section id="top" class="hero-grid pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-5xl mx-auto text-center">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 text-violet-700 text-xs font-semibold mb-6 animate-fadeup">
+      <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
+      <span x-text="t.hero_badge"></span>
+    </div>
+    <h1 class="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.05] animate-fadeup">
+      <span x-text="t.hero_h1_1"></span><br>
+      <span class="gradient-brand-text" x-text="t.hero_h1_2"></span>
+    </h1>
+    <p class="mt-6 text-lg sm:text-xl text-zinc-600 max-w-2xl mx-auto animate-fadeup" x-text="t.hero_sub"></p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3 animate-fadeup">
+      <a href="index.html" class="px-6 py-3.5 rounded-xl gradient-cta text-white font-semibold text-base shadow-lg" x-text="t.hero_cta_primary"></a>
+      <a href="#how" class="px-6 py-3.5 rounded-xl bg-white border border-zinc-200 hover:border-zinc-300 text-zinc-700 font-semibold text-base" x-text="t.hero_cta_secondary"></a>
+    </div>
+    <p class="mt-3 text-xs text-zinc-500" x-text="t.hero_trust"></p>
+
+    <!-- Hero mockup -->
+    <div class="mt-14 max-w-4xl mx-auto animate-fadeup">
+      <div class="rounded-2xl border border-zinc-200 shadow-2xl overflow-hidden bg-zinc-50">
+        <div class="flex items-center gap-1.5 px-4 py-2.5 bg-white border-b border-zinc-200">
+          <div class="w-3 h-3 rounded-full bg-rose-400"></div>
+          <div class="w-3 h-3 rounded-full bg-amber-400"></div>
+          <div class="w-3 h-3 rounded-full bg-emerald-400"></div>
+          <span class="ml-3 text-xs text-zinc-400">videoforge.pro/create</span>
+        </div>
+        <div class="grid grid-cols-3 gap-4 p-6 text-left">
+          <div class="col-span-2 space-y-3">
+            <div class="text-xs text-zinc-500 font-semibold uppercase tracking-wider" x-text="t.mockup_script_label"></div>
+            <div class="bg-white rounded-lg border border-zinc-200 p-3 text-xs text-zinc-700 leading-relaxed h-32 overflow-hidden"
+              x-text="t.mockup_script_text"></div>
+            <div class="flex items-center gap-2">
+              <div class="px-3 py-1.5 rounded-md bg-violet-50 text-violet-700 text-xs font-medium" x-text="t.mockup_voice"></div>
+              <div class="px-3 py-1.5 rounded-md bg-zinc-100 text-zinc-700 text-xs font-medium" x-text="t.mockup_format"></div>
+            </div>
+            <button class="w-full py-2.5 rounded-lg gradient-cta text-white text-sm font-semibold" x-text="t.mockup_btn"></button>
+          </div>
+          <div class="space-y-3">
+            <div class="text-xs text-zinc-500 font-semibold uppercase tracking-wider" x-text="t.mockup_preview_label"></div>
+            <div class="aspect-[9/16] rounded-lg bg-gradient-to-br from-violet-200 via-fuchsia-100 to-rose-100 relative overflow-hidden">
+              <div class="absolute inset-0 flex items-center justify-center">
+                <div class="w-12 h-12 rounded-full bg-white/80 backdrop-blur flex items-center justify-center text-violet-600 text-xl">▶</div>
+              </div>
+              <div class="absolute bottom-3 inset-x-3">
+                <div class="bg-black/70 text-white text-[10px] font-bold px-2 py-1 rounded text-center leading-tight" x-text="t.mockup_caption"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Logos / Trust bar ============ -->
+<section class="border-y border-zinc-200 bg-zinc-50 py-8">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <p class="text-center text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-6" x-text="t.trust_label"></p>
+    <div class="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70">
+      <div class="text-2xl font-black text-zinc-500">Pexels</div>
+      <div class="text-2xl font-black text-zinc-500">Pixabay</div>
+      <div class="text-2xl font-black text-zinc-500">Edge TTS</div>
+      <div class="text-2xl font-black text-zinc-500">FFmpeg</div>
+      <div class="text-2xl font-black text-zinc-500">OpenAI</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Problem ============ -->
+<section class="py-20 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-12">
+      <div class="text-xs uppercase tracking-widest text-violet-600 font-bold mb-3" x-text="t.problem_label"></div>
+      <h2 class="text-4xl sm:text-5xl font-black tracking-tight" x-text="t.problem_h2"></h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6">
+      <template x-for="(card, i) in t.problem_cards" :key="i">
+        <div class="rounded-2xl border border-zinc-200 p-6">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4"
+            :class="i === 0 ? 'bg-rose-50 text-rose-500' : i === 1 ? 'bg-amber-50 text-amber-500' : 'bg-violet-50 text-violet-500'">
+            <i :data-lucide="i === 0 ? 'clock' : i === 1 ? 'dollar-sign' : 'repeat'" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-1.5" x-text="card.title"></h3>
+          <p class="text-sm text-zinc-600" x-text="card.body"></p>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Features ============ -->
+<section id="features" class="py-20 px-4 sm:px-6 lg:px-8 bg-zinc-50">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-12">
+      <div class="text-xs uppercase tracking-widest text-violet-600 font-bold mb-3" x-text="t.features_label"></div>
+      <h2 class="text-4xl sm:text-5xl font-black tracking-tight" x-text="t.features_h2"></h2>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <template x-for="(feat, i) in t.features_cards" :key="i">
+        <div class="bg-white rounded-2xl p-6 border border-zinc-200 hover:shadow-lg hover:-translate-y-0.5 transition">
+          <div class="w-10 h-10 rounded-lg gradient-brand text-white flex items-center justify-center mb-4">
+            <i :data-lucide="feat.icon" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold mb-1" x-text="feat.title"></h3>
+          <p class="text-sm text-zinc-600" x-text="feat.body"></p>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>
+
+<!-- ============ How it works ============ -->
+<section id="how" class="py-20 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-14">
+      <div class="text-xs uppercase tracking-widest text-violet-600 font-bold mb-3" x-text="t.how_label"></div>
+      <h2 class="text-4xl sm:text-5xl font-black tracking-tight" x-text="t.how_h2"></h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-8">
+      <template x-for="(step, i) in t.how_steps" :key="i">
+        <div class="relative">
+          <div class="text-6xl font-black gradient-brand-text leading-none mb-3" x-text="'0' + (i+1)"></div>
+          <h3 class="font-bold text-lg mb-1.5" x-text="step.title"></h3>
+          <p class="text-sm text-zinc-600" x-text="step.body"></p>
+        </div>
+      </template>
+    </div>
+    <div class="text-center mt-12">
+      <a href="index.html" class="inline-block px-6 py-3.5 rounded-xl gradient-cta text-white font-semibold text-base shadow-lg" x-text="t.how_cta"></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Testimonials / Social proof placeholder ============ -->
+<section class="py-20 px-4 sm:px-6 lg:px-8 bg-zinc-900 text-white">
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-12">
+      <div class="text-xs uppercase tracking-widest text-violet-400 font-bold mb-3" x-text="t.testi_label"></div>
+      <h2 class="text-4xl sm:text-5xl font-black tracking-tight" x-text="t.testi_h2"></h2>
+      <p class="mt-3 text-sm text-zinc-400" x-text="t.testi_sub"></p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-5">
+      <template x-for="(tm, i) in t.testi_items" :key="i">
+        <div class="bg-zinc-800 rounded-2xl p-6 border border-zinc-700">
+          <div class="flex gap-1 mb-3 text-amber-400">★★★★★</div>
+          <p class="text-sm text-zinc-200 leading-relaxed">
+            <span class="text-violet-300 mr-1">&ldquo;</span><span x-text="tm.body"></span><span class="text-violet-300 ml-1">&rdquo;</span>
+          </p>
+          <div class="mt-4 text-xs text-zinc-400" x-text="'— ' + tm.author"></div>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Pricing ============ -->
+<section id="pricing" class="py-20 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-12">
+      <div class="text-xs uppercase tracking-widest text-violet-600 font-bold mb-3" x-text="t.pricing_label"></div>
+      <h2 class="text-4xl sm:text-5xl font-black tracking-tight" x-text="t.pricing_h2"></h2>
+      <p class="mt-3 text-sm text-zinc-500" x-text="t.pricing_sub"></p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6">
+      <template x-for="plan in t.pricing_plans" :key="plan.id">
+        <div :class="plan.featured ? 'bg-white rounded-2xl border-2 border-violet-400 p-7 flex flex-col relative shadow-xl md:scale-[1.02]' : 'bg-white rounded-2xl border border-zinc-200 p-7 flex flex-col'">
+          <span x-show="plan.featured" class="absolute -top-3 left-1/2 -translate-x-1/2 gradient-brand text-white text-[11px] font-bold px-3 py-1 rounded-full"
+            x-text="t.pricing_popular"></span>
+          <div class="font-bold mb-1" :class="plan.featured ? 'text-violet-600' : 'text-zinc-500'" x-text="plan.name"></div>
+          <div class="flex items-baseline gap-1 mb-1">
+            <span class="text-4xl font-black" x-text="'$' + plan.price"></span>
+            <span class="text-zinc-500" x-text="t.pricing_per_month"></span>
+          </div>
+          <p class="text-xs text-zinc-500 mb-5" x-text="plan.tagline"></p>
+          <ul class="text-sm space-y-2.5 mb-6 flex-1">
+            <template x-for="feat in plan.features" :key="feat">
+              <li class="flex gap-2">
+                <i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i>
+                <span x-text="feat"></span>
+              </li>
+            </template>
+          </ul>
+          <a href="index.html"
+            :class="plan.featured ? 'block text-center py-2.5 rounded-lg gradient-cta text-white font-semibold text-sm shadow-lg' : 'block text-center py-2.5 rounded-lg border border-zinc-300 hover:border-zinc-400 font-semibold text-sm'"
+            x-text="plan.id === 'free' ? t.pricing_cta_free : t.pricing_cta_paid"></a>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq" class="py-20 px-4 sm:px-6 lg:px-8 bg-zinc-50">
+  <div class="max-w-3xl mx-auto" x-data="{ open: 0 }">
+    <div class="text-center mb-12">
+      <div class="text-xs uppercase tracking-widest text-violet-600 font-bold mb-3" x-text="t.faq_label"></div>
+      <h2 class="text-4xl sm:text-5xl font-black tracking-tight" x-text="t.faq_h2"></h2>
+    </div>
+    <div class="space-y-3">
+      <template x-for="(qa, i) in t.faq_items" :key="i">
+        <div class="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+          <button @click="open = open === i+1 ? 0 : i+1" class="w-full flex items-center justify-between px-5 py-4 text-left font-semibold">
+            <span x-text="qa.q"></span>
+            <i data-lucide="chevron-down" class="w-4 h-4 transition" :class="open === i+1 ? 'rotate-180' : ''"></i>
+          </button>
+          <div x-show="open === i+1" x-collapse class="px-5 pb-4 text-sm text-zinc-600" x-text="qa.a"></div>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Final CTA ============ -->
+<section class="py-20 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-4xl mx-auto rounded-3xl gradient-brand p-10 sm:p-14 text-center text-white">
+    <h2 class="text-4xl sm:text-5xl font-black tracking-tight mb-4" x-text="t.final_h2"></h2>
+    <p class="text-lg opacity-90 mb-8 max-w-xl mx-auto" x-text="t.final_sub"></p>
+    <a href="index.html" class="inline-block px-7 py-3.5 rounded-xl bg-white text-violet-700 font-bold text-base shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition"
+      x-text="t.final_cta"></a>
+  </div>
+</section>
+
+<!-- ============ Footer ============ -->
+<footer class="border-t border-zinc-200 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid md:grid-cols-4 gap-8 text-sm">
+    <div>
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-7 h-7 rounded-lg gradient-brand flex items-center justify-center text-white font-black text-xs">VF</div>
+        <span class="font-bold">VideoForge Pro</span>
+      </div>
+      <p class="text-xs text-zinc-500" x-text="t.footer_tagline"></p>
+    </div>
+    <div>
+      <div class="font-semibold mb-3 text-zinc-900" x-text="t.footer_product"></div>
+      <ul class="space-y-2 text-zinc-600">
+        <li><a href="#features" class="hover:text-zinc-900" x-text="t.nav_features"></a></li>
+        <li><a href="#pricing" class="hover:text-zinc-900" x-text="t.nav_pricing"></a></li>
+        <li><a href="index.html" class="hover:text-zinc-900" x-text="t.nav_tryfree"></a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="font-semibold mb-3 text-zinc-900" x-text="t.footer_legal"></div>
+      <ul class="space-y-2 text-zinc-600">
+        <li><a href="#" class="hover:text-zinc-900" x-text="t.footer_privacy"></a></li>
+        <li><a href="#" class="hover:text-zinc-900" x-text="t.footer_terms"></a></li>
+        <li><a href="#" class="hover:text-zinc-900" x-text="t.footer_dmca"></a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="font-semibold mb-3 text-zinc-900" x-text="t.footer_contact"></div>
+      <ul class="space-y-2 text-zinc-600">
+        <li><a href="mailto:hello@videoforge.pro" class="hover:text-zinc-900">hello@videoforge.pro</a></li>
+        <li><a href="#" class="hover:text-zinc-900">X / Twitter</a></li>
+        <li><a href="#" class="hover:text-zinc-900">Indie Hackers</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-zinc-100 py-5 text-center text-xs text-zinc-400" x-text="t.footer_copyright"></div>
+</footer>
+
+<script>
+function landing() {
+  return {
+    mobileMenu: false,
+    lang: 'en',
+    translations: {
+      en: {
+        nav_features: 'Features',
+        nav_how: 'How it works',
+        nav_pricing: 'Pricing',
+        nav_faq: 'FAQ',
+        nav_signin: 'Sign in',
+        nav_tryfree: 'Try free',
+
+        hero_badge: 'New: Multi-language voiceover · 30+ voices',
+        hero_h1_1: 'From script to short video,',
+        hero_h1_2: 'in one click.',
+        hero_sub: 'Paste your script or topic. VideoForge writes the voiceover, picks the stock footage, layers the music, and renders a vertical-ready video — usually in under 3 minutes.',
+        hero_cta_primary: 'Start free — 3 videos / month',
+        hero_cta_secondary: '▶ Watch 90-sec demo',
+        hero_trust: 'No credit card · Cancel anytime · Commercial license included',
+
+        mockup_script_label: 'Your script',
+        mockup_script_text: 'Top 5 things every new founder gets wrong about pricing. Number one: you charge too little…',
+        mockup_voice: 'Voice: Olivia (EN-US)',
+        mockup_format: '9:16 · TikTok',
+        mockup_btn: 'Generate video →',
+        mockup_preview_label: 'Preview',
+        mockup_caption: '5 PRICING MISTAKES FOUNDERS MAKE',
+
+        trust_label: 'Powered by the stock libraries & voices creators already trust',
+
+        problem_label: 'The problem',
+        problem_h2: 'Making one short video shouldn\'t take all afternoon.',
+        problem_cards: [
+          { title: 'Hours per video', body: 'Script, voiceover, finding stock footage, editing, captions. Three hours becomes 30 minutes — then you have to do it again tomorrow.' },
+          { title: '$50-200 per outsourced cut', body: 'Freelancers are slow and inconsistent. Existing tools (Pictory, InVideo) lock the good voices and resolutions behind $50/month tiers.' },
+          { title: 'Same template, every channel', body: 'When 10,000 creators use the same stock template, the algorithm notices. Your videos look identical to your competitors\'.' },
+        ],
+
+        features_label: 'What you get',
+        features_h2: 'Everything you need. Nothing you don\'t.',
+        features_cards: [
+          { icon: 'file-text', title: 'Script or topic, both work', body: 'Paste a 2,000-word script, or type a one-line topic and let the AI write it for you.' },
+          { icon: 'mic', title: '30+ natural voices', body: 'English, Spanish, Portuguese, Hindi, Arabic, Chinese and more. Pick by language, gender, and tone.' },
+          { icon: 'film', title: 'Smart stock matching', body: 'Each scene\'s script is matched to Pexels/Pixabay footage automatically. Swap any clip with one click.' },
+          { icon: 'layers', title: 'Storyboard canvas', body: 'See every scene before rendering. Drag to reorder, edit captions inline, swap footage, regenerate.' },
+          { icon: 'music', title: 'Music library + auto-mix', body: '29 categorized BGM tracks. Tag your own favorites, auto-duck under voiceover.' },
+          { icon: 'smartphone', title: '9:16, 1:1, 16:9 ready', body: 'TikTok / Reels / Shorts, square for feed, or landscape for YouTube. All from the same script.' },
+        ],
+
+        how_label: 'How it works',
+        how_h2: 'Three steps. About three minutes.',
+        how_steps: [
+          { title: 'Drop your script', body: 'Or type a topic. AI drafts a 30-60 second script you can edit inline before generating.' },
+          { title: 'Pick voice, music, ratio', body: 'Three dropdowns. Choose from 30+ voices, 29 BGM tracks, three aspect ratios. Or use the smart defaults.' },
+          { title: 'Generate & tweak', body: 'Get a finished video in ~3 min. Open the storyboard canvas to swap any clip, change captions, regenerate.' },
+        ],
+        how_cta: 'Try it now — free',
+
+        testi_label: 'Early users',
+        testi_h2: 'What creators are saying.',
+        testi_sub: '(Real testimonials coming after prototype testing — these are placeholders.)',
+        testi_items: [
+          { body: 'Cut my video production time from 3 hours to 15 minutes. The voiceover quality is what surprised me most.', author: 'Faceless YouTube creator, [TBD]' },
+          { body: 'Finally a tool that gives me 9:16 product videos without re-editing. Generated 12 TikToks in one afternoon.', author: 'Shopify founder, [TBD]' },
+          { body: 'The storyboard canvas is the killer feature. I can swap any clip before rendering, no more re-exporting.', author: 'Course creator, [TBD]' },
+        ],
+
+        pricing_label: 'Pricing',
+        pricing_h2: 'Simple. Cancel anytime.',
+        pricing_sub: 'Prices in USD. Tax handled by Paddle at checkout.',
+        pricing_popular: 'MOST POPULAR',
+        pricing_per_month: '/ month',
+        pricing_cta_free: 'Start free',
+        pricing_cta_paid: 'Start 7-day trial',
+        pricing_plans: [
+          { id: 'free', name: 'Free', price: 0, tagline: 'For trying it out', featured: false, features: ['3 videos / month', '720p export', 'All 30+ voices', 'Watermark on export'] },
+          { id: 'pro', name: 'Pro', price: 29, tagline: 'For solo creators', featured: true, features: ['50 videos / month', '1080p, no watermark', 'Storyboard canvas', 'All BGM + custom music', 'Commercial license', 'Priority render queue'] },
+          { id: 'team', name: 'Team', price: 99, tagline: 'For small teams & agencies', featured: false, features: ['250 videos / month', '5 seats included', '4K export', 'Custom templates + brand kit', 'API access', 'Email support'] },
+        ],
+
+        faq_label: 'FAQ',
+        faq_h2: 'Questions, answered.',
+        faq_items: [
+          { q: 'Can I use the videos commercially?', a: 'Yes — Pro and Team plans include a commercial license. Stock footage comes from Pexels and Pixabay (both free for commercial use). You own the final video.' },
+          { q: 'How long does one video take?', a: 'A 60-second video typically renders in 2-4 minutes, depending on stock footage availability and current queue length. You can keep editing other videos while it renders.' },
+          { q: 'What languages are supported?', a: 'Voiceover: 30+ voices across English, Spanish, Portuguese, French, German, Hindi, Arabic, Chinese, Japanese, and more. Script generation: any language OpenAI supports.' },
+          { q: 'Can I bring my own footage or music?', a: 'Yes. Upload local video clips and they\'ll be used instead of stock. You can also mark favorites from the built-in music library, or upload your own BGM.' },
+          { q: 'What happens if I cancel?', a: 'You keep access until the end of your billing period, then drop to the Free plan. All your previously rendered videos stay downloadable.' },
+        ],
+
+        final_h2: 'Stop editing. Start publishing.',
+        final_sub: 'Your next 100 videos are three clicks away. No credit card needed to start.',
+        final_cta: 'Make your first video →',
+
+        footer_tagline: 'Script-to-video for indie creators and ecom sellers. Built solo, runs fast.',
+        footer_product: 'Product',
+        footer_legal: 'Legal',
+        footer_privacy: 'Privacy Policy',
+        footer_terms: 'Terms of Service',
+        footer_dmca: 'DMCA',
+        footer_contact: 'Contact',
+        footer_copyright: '© 2026 VideoForge Pro. Powered by MoneyPrinterTurbo (MIT).',
+      },
+      zh: {
+        nav_features: '功能',
+        nav_how: '工作原理',
+        nav_pricing: '定价',
+        nav_faq: '常见问题',
+        nav_signin: '登录',
+        nav_tryfree: '免费试用',
+
+        hero_badge: '新：多语言配音 · 30+ 种声音',
+        hero_h1_1: '从脚本到短视频，',
+        hero_h1_2: '一键搞定。',
+        hero_sub: '粘贴脚本或主题，VideoForge 自动生成配音、挑选素材、叠加音乐，渲染出可直接发布的竖版视频 — 通常不到 3 分钟。',
+        hero_cta_primary: '免费开始 — 每月 3 条',
+        hero_cta_secondary: '▶ 看 90 秒演示',
+        hero_trust: '无需信用卡 · 随时取消 · 含商用授权',
+
+        mockup_script_label: '你的脚本',
+        mockup_script_text: '新手创始人最容易犯的 5 个定价错误。第一，你定价太低了……',
+        mockup_voice: '配音：Olivia（美式英语）',
+        mockup_format: '9:16 · 抖音/TikTok',
+        mockup_btn: '生成视频 →',
+        mockup_preview_label: '预览',
+        mockup_caption: '创始人最常犯的 5 个定价错误',
+
+        trust_label: '由创作者信赖的素材库与配音引擎驱动',
+
+        problem_label: '问题',
+        problem_h2: '做一条短视频，不该耗一下午。',
+        problem_cards: [
+          { title: '每条视频要花几小时', body: '脚本、配音、找素材、剪辑、字幕。三小时变三十分钟 — 然后明天还得再来一次。' },
+          { title: '外包每条 $50-200', body: '外包慢且不稳定。现有工具（Pictory、InVideo）把好声音和高分辨率锁在 $50/月 套餐里。' },
+          { title: '每个频道都在用同套模板', body: '一万个创作者用同一套模板时，算法会注意到。你的视频跟竞争对手长得一模一样。' },
+        ],
+
+        features_label: '功能',
+        features_h2: '需要的都有，没用的不加。',
+        features_cards: [
+          { icon: 'file-text', title: '脚本或主题都行', body: '粘贴 2000 字脚本，或写一行主题让 AI 替你写完整脚本。' },
+          { icon: 'mic', title: '30+ 自然配音', body: '英语、西语、葡语、印地语、阿拉伯语、中文等。按语言/性别/风格挑选。' },
+          { icon: 'film', title: '智能素材匹配', body: '每一镜脚本自动匹配 Pexels/Pixabay 素材，一键替换任意片段。' },
+          { icon: 'layers', title: '分镜画板', body: '渲染前看清每一镜。拖拽排序、内联编辑字幕、换素材、重生成。' },
+          { icon: 'music', title: '音乐库 + 自动混音', body: '29 首分类 BGM，自定收藏，自动压低音量让配音清晰。' },
+          { icon: 'smartphone', title: '9:16 / 1:1 / 16:9 全格式', body: '抖音/Reels/Shorts、信息流方图、YouTube 横版，同一脚本三种比例。' },
+        ],
+
+        how_label: '工作原理',
+        how_h2: '三步搞定，大约三分钟。',
+        how_steps: [
+          { title: '贴脚本', body: '或写个主题。AI 起草 30-60 秒脚本，生成前可内联编辑。' },
+          { title: '选配音、音乐、比例', body: '三个下拉：30+ 配音、29 首 BGM、三种画幅，或直接用智能默认。' },
+          { title: '生成 + 微调', body: '约 3 分钟拿到成片。打开分镜画板换任意片段、改字幕、重生成。' },
+        ],
+        how_cta: '立即免费试用',
+
+        testi_label: '早期用户',
+        testi_h2: '创作者们怎么说。',
+        testi_sub: '（真实评价将在原型测试后填入 — 当前是占位）',
+        testi_items: [
+          { body: '把单条视频制作时间从 3 小时压到 15 分钟。最让我惊喜的是配音质量。', author: 'Faceless YouTube 创作者，[待填]' },
+          { body: '终于有工具能直接出 9:16 产品视频，不用重新剪辑。一下午做了 12 条 TikTok。', author: 'Shopify 卖家，[待填]' },
+          { body: '分镜画板是杀手锏。渲染前就能换任意片段，再也不用重新导出。', author: '课程讲师，[待填]' },
+        ],
+
+        pricing_label: '定价',
+        pricing_h2: '简单。随时取消。',
+        pricing_sub: '价格以美元结算，销售税由 Paddle 在结算时处理。',
+        pricing_popular: '最受欢迎',
+        pricing_per_month: '/ 月',
+        pricing_cta_free: '免费开始',
+        pricing_cta_paid: '开始 7 天试用',
+        pricing_plans: [
+          { id: 'free', name: 'Free', price: 0, tagline: '试试水', featured: false, features: ['每月 3 条视频', '720p 导出', '全部 30+ 配音', '导出带水印'] },
+          { id: 'pro', name: 'Pro', price: 29, tagline: '个人创作者', featured: true, features: ['每月 50 条视频', '1080p 无水印', '分镜画板', '全部 BGM + 自定义音乐', '商用授权', '优先渲染队列'] },
+          { id: 'team', name: 'Team', price: 99, tagline: '小团队 & 服务商', featured: false, features: ['每月 250 条视频', '含 5 个席位', '4K 导出', '自定义模板 + 品牌套件', 'API 接入', '邮件支持'] },
+        ],
+
+        faq_label: '常见问题',
+        faq_h2: '问题，回答。',
+        faq_items: [
+          { q: '视频可以商用吗？', a: '可以 — Pro 和 Team 套餐都含商用授权。素材来自 Pexels 和 Pixabay（均可免费商用）。最终视频归你所有。' },
+          { q: '一条视频要多久？', a: '60 秒视频通常 2-4 分钟渲染完成，取决于素材可用性和当前队列长度。渲染时你可以继续编辑其他视频。' },
+          { q: '支持哪些语言？', a: '配音：30+ 种声音，覆盖英语、西语、葡语、法语、德语、印地语、阿拉伯语、中文、日语等。脚本生成：OpenAI 支持的所有语言。' },
+          { q: '可以上传自己的素材或音乐吗？', a: '可以。上传本地视频片段会替代库存素材。也可以从内置音乐库标记收藏，或上传自己的 BGM。' },
+          { q: '取消订阅会怎样？', a: '当前计费周期结束前继续可用，之后降级到免费版。所有已渲染的视频仍可下载。' },
+        ],
+
+        final_h2: '别再剪辑了，开始发布。',
+        final_sub: '下 100 条视频离你只有 3 次点击。开始无需信用卡。',
+        final_cta: '做你的第一条视频 →',
+
+        footer_tagline: '面向独立创作者和电商卖家的脚本转视频工具。独立开发，跑得飞快。',
+        footer_product: '产品',
+        footer_legal: '法律',
+        footer_privacy: '隐私政策',
+        footer_terms: '服务条款',
+        footer_dmca: 'DMCA',
+        footer_contact: '联系',
+        footer_copyright: '© 2026 VideoForge Pro. 基于 MoneyPrinterTurbo (MIT) 构建。',
+      },
+    },
+    init() {
+      const saved = localStorage.getItem('mpt_lang');
+      if (saved === 'zh' || saved === 'en') this.lang = saved;
+      this.$nextTick(() => lucide.createIcons());
+      this.$watch('lang', (v) => {
+        localStorage.setItem('mpt_lang', v);
+        document.documentElement.lang = v === 'zh' ? 'zh-CN' : 'en';
+        this.$nextTick(() => lucide.createIcons());
+      });
+    },
+    get t() { return this.translations[this.lang]; },
+    toggleLang() { this.lang = this.lang === 'en' ? 'zh' : 'en'; },
+  };
+}
+</script>
+</body>
+</html>

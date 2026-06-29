@@ -148,13 +148,32 @@ def load_config():
 
 
 def save_config():
+    # 防御性合并：写回前先重新读盘，避免 WebUI 长驻期间外部对 config.toml
+    # 的手工编辑被内存里的旧 _cfg 全量覆盖（典型表现：用户改了 ollama 配置
+    # 后，下次 WebUI 触发保存又把它洗回 openai）。
+    try:
+        disk_cfg = toml.load(config_file)
+    except Exception as e:
+        logger.warning(f"save_config: re-read disk failed, will write in-memory only: {e}")
+        disk_cfg = {}
+
+    # 把 WebUI 管理的 section 用内存里的最新值覆盖；其余 section（例如用户
+    # 手工加的 ollama_*、openai_* 字段在 [app] 内）按 key 级别合并，保留磁盘
+    # 上已有但内存里没有的键。
+    for section, in_mem in (
+        ("app", app),
+        ("azure", azure),
+        ("siliconflow", siliconflow),
+        ("elevenlabs", elevenlabs),
+        ("ui", ui),
+    ):
+        merged = dict(disk_cfg.get(section, {}))
+        merged.update(in_mem)
+        disk_cfg[section] = merged
+        _cfg[section] = merged
+
     with open(config_file, "w", encoding="utf-8") as f:
-        _cfg["app"] = app
-        _cfg["azure"] = azure
-        _cfg["siliconflow"] = siliconflow
-        _cfg["elevenlabs"] = elevenlabs
-        _cfg["ui"] = ui
-        f.write(toml.dumps(_cfg))
+        f.write(toml.dumps(disk_cfg))
 
 
 _cfg = load_config()
@@ -164,6 +183,7 @@ proxy = _cfg.get("proxy", {})
 azure = _cfg.get("azure", {})
 siliconflow = _cfg.get("siliconflow", {})
 elevenlabs = _cfg.get("elevenlabs", {})
+paddle = _cfg.get("paddle", {})
 ui = _cfg.get(
     "ui",
     {

@@ -1,0 +1,2497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>视频工厂 · 创作中心</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans SC', 'PingFang SC', system-ui, -apple-system, sans-serif; }
+    .gradient-brand { background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); }
+    .gradient-brand-text { background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .gradient-cta { background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%); transition: all .2s; }
+    .gradient-cta:hover { background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%); box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.6); transform: translateY(-1px); }
+    .glass { backdrop-filter: blur(10px); background: rgba(255,255,255,0.7); }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    [x-cloak] { display: none !important; }
+    .animate-fadeup { animation: fadeup .5s ease both; }
+    @keyframes fadeup { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 antialiased">
+<div class="flex h-screen overflow-hidden" x-data="app()" x-init="init()">
+
+  <!-- ============ Sidebar ============ -->
+  <aside class="w-64 bg-white border-r border-zinc-200/80 flex flex-col shrink-0">
+    <!-- Logo -->
+    <div class="px-5 pt-5 pb-4 flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl gradient-brand flex items-center justify-center shadow-lg shadow-violet-500/30">
+        <span class="text-white font-bold text-lg">视</span>
+      </div>
+      <div>
+        <div class="font-bold text-[15px] leading-tight">视频工厂</div>
+        <div class="text-[10px] text-zinc-500 font-medium tracking-wider">VIDEO FORGE · PRO</div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 px-3 py-2 space-y-0.5">
+      <div class="px-3 py-1.5 text-[11px] font-semibold text-zinc-400 tracking-wider">主菜单</div>
+      <a @click="currentView='create'" :class="currentView==='create' ? 'bg-zinc-100 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-100'"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition">
+        <i data-lucide="sparkles" class="w-[18px] h-[18px]" :class="currentView==='create' ? 'text-violet-600' : ''"></i> 创作中心
+        <span x-show="currentView==='create'" class="ml-auto text-[10px] gradient-brand-text font-bold">主页面</span>
+      </a>
+      <a @click="currentView='videos'; loadHistory()" :class="currentView==='videos' ? 'bg-zinc-100 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-100'"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition">
+        <i data-lucide="video" class="w-[18px] h-[18px]"></i> 我的视频
+      </a>
+      <a @click="currentView='templates'" :class="currentView==='templates' ? 'bg-zinc-100 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-100'"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition">
+        <i data-lucide="layout-grid" class="w-[18px] h-[18px]"></i> 模板中心
+        <span x-show="currentView==='templates'" class="ml-auto text-[10px] bg-violet-100 text-violet-700 px-1.5 py-0.5 rounded font-bold">NEW</span>
+      </a>
+      <a @click="currentView='stats'; loadStats()" :class="currentView==='stats' ? 'bg-zinc-100 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-100'"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition">
+        <i data-lucide="bar-chart-3" class="w-[18px] h-[18px]"></i> 数据统计
+      </a>
+      <a @click="currentView='music'; loadBgmLibrary()" :class="currentView==='music' ? 'bg-zinc-100 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-100'"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition">
+        <i data-lucide="music" class="w-[18px] h-[18px]"></i> 音乐库
+      </a>
+
+      <div class="px-3 pt-4 pb-1.5 text-[11px] font-semibold text-zinc-400 tracking-wider">账户</div>
+      <a @click="currentView='settings'" :class="currentView==='settings' ? 'bg-zinc-100 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-100'"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition">
+        <i data-lucide="user" class="w-[18px] h-[18px]"></i> 个人设置
+      </a>
+      <a @click="currentView='upgrade'" :class="currentView==='upgrade' ? 'bg-zinc-100 text-zinc-900 font-medium' : 'text-zinc-600 hover:bg-zinc-100'"
+         class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer transition">
+        <i data-lucide="zap" class="w-[18px] h-[18px] text-amber-500"></i> 升级套餐
+        <span class="ml-auto text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">HOT</span>
+      </a>
+    </nav>
+
+    <!-- Usage / Quota card -->
+    <div class="m-3 p-3 rounded-xl bg-gradient-to-br from-violet-50 to-fuchsia-50 border border-violet-100">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold text-zinc-700">今日配额</span>
+        <span class="text-xs text-zinc-500"><span class="font-bold text-violet-600">12</span> / 30</span>
+      </div>
+      <div class="h-1.5 bg-white rounded-full overflow-hidden">
+        <div class="h-full gradient-brand rounded-full" style="width: 40%"></div>
+      </div>
+      <button class="mt-3 w-full text-xs font-semibold gradient-cta text-white py-1.5 rounded-lg shadow-sm">升级解锁无限</button>
+    </div>
+  </aside>
+
+  <!-- ============ Main ============ -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Top bar -->
+    <header class="h-16 bg-white/80 glass border-b border-zinc-200 px-8 flex items-center gap-4 shrink-0">
+      <div>
+        <h1 class="text-[15px] font-semibold">创作中心</h1>
+        <p class="text-xs text-zinc-500">从一个想法到一条视频，只需 60 秒</p>
+      </div>
+      <div class="ml-auto flex items-center gap-3">
+        <button class="relative p-2 rounded-lg hover:bg-zinc-100">
+          <i data-lucide="bell" class="w-[18px] h-[18px] text-zinc-600"></i>
+          <span class="absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
+        </button>
+        <div class="h-6 w-px bg-zinc-200"></div>
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-100">
+          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+          <span class="text-sm font-semibold">1200</span>
+          <span class="text-xs text-zinc-500">积分</span>
+        </div>
+        <button class="h-9 w-9 rounded-full gradient-brand text-white font-bold text-sm shadow-md">小</button>
+      </div>
+    </header>
+
+    <!-- Scroll area -->
+    <div class="flex-1 overflow-y-auto scrollbar-thin">
+      <div class="max-w-5xl mx-auto px-8 py-8 space-y-8">
+
+      <!-- ============ View: Create (default) ============ -->
+      <div x-show="currentView==='create'" class="space-y-8">
+        <!-- ============ Hero / Create ============ -->
+        <section class="animate-fadeup">
+          <div class="mb-5">
+            <h2 class="text-3xl font-bold tracking-tight">
+              今天想创作 <span class="gradient-brand-text">什么视频</span>？🚀
+            </h2>
+            <p class="text-zinc-500 mt-1.5">输入一句话，AI 帮你写文案、配音、剪辑、加字幕，60 秒出片</p>
+          </div>
+
+          <!-- Big input card -->
+          <div class="bg-white rounded-2xl shadow-xl shadow-zinc-200/60 border border-zinc-100 overflow-hidden">
+            <!-- Mode toggle -->
+            <div class="flex items-center gap-2 px-6 pt-4 flex-wrap">
+              <button @click="inputMode='topic'"
+                :class="inputMode==='topic' ? 'gradient-brand text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                class="px-3 py-1 rounded-full text-xs font-semibold transition">
+                🎯 主题模式 · AI 写文案
+              </button>
+              <button @click="inputMode='script'"
+                :class="inputMode==='script' ? 'gradient-brand text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+                class="px-3 py-1 rounded-full text-xs font-semibold transition">
+                📝 脚本模式 · 我提供完整文案/小说片段
+              </button>
+              <button @click="openSplitter()"
+                class="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition">
+                📚 分集生成 · 长篇小说变系列视频
+              </button>
+              <span class="ml-auto text-xs text-zinc-400" x-show="inputMode==='script'">
+                当前字数：<span class="font-semibold text-zinc-700" x-text="scriptCharCount">0</span>
+                <span x-show="scriptCharCount > 300" class="text-amber-600">· 超长，建议改写</span>
+              </span>
+              <span class="ml-auto text-xs text-zinc-400" x-show="inputMode==='topic'">
+                AI 会基于主题生成 30-60 秒文案
+              </span>
+            </div>
+            <textarea
+              x-ref="topicInput"
+              @input="scriptCharCount = $event.target.value.length"
+              class="w-full px-6 py-4 text-[17px] text-zinc-800 placeholder-zinc-400 resize-none focus:outline-none"
+              :rows="inputMode==='script' ? 6 : 3"
+              :placeholder="inputMode==='script'
+                ? '粘贴你的脚本/小说片段（建议 150-300 字，每句话描述一个可拍画面）。例如：\n公元 2157 年，地球沉睡了三百年。林夏从冷冻舱中醒来，舱外是延伸到天际的红色沙漠。她抚摸着父亲留下的怀表，秒针仍在跳动。废墟深处，一台尘封的机器人缓缓睁开了蓝色的眼睛。'
+                : '例如：做一条关于「秋日通勤穿搭」的种草视频，目标受众是 25-35 岁职场女性，风格温馨治愈...'"
+            ></textarea>
+
+            <!-- Rewrite action bar (script mode only) -->
+            <div x-show="inputMode==='script'" class="px-6 py-3 border-t border-zinc-100 bg-zinc-50/50 flex items-center gap-2 flex-wrap">
+              <button @click="rewriteStoryboard()" :disabled="rewriting || scriptCharCount < 30"
+                class="px-3 py-1.5 rounded-lg bg-white border border-violet-200 text-violet-700 hover:bg-violet-50 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+                <template x-if="!rewriting"><span>✨ 用 AI 改写为分镜脚本</span></template>
+                <template x-if="rewriting"><span>改写中... (~10 秒)</span></template>
+              </button>
+              <span class="text-xs text-zinc-400">适合 300+ 字的长文 / 小说片段，自动翻译内心戏为可拍画面</span>
+            </div>
+
+            <!-- Quick templates -->
+            <div class="px-6 pb-3 flex flex-wrap gap-2">
+              <span class="text-xs text-zinc-400 self-center mr-1">快捷模板：</span>
+              <template x-for="t in templates" :key="t.name">
+                <button @click="useTemplate(t)"
+                  class="px-3 py-1 text-xs rounded-full border border-zinc-200 hover:border-violet-400 hover:bg-violet-50 hover:text-violet-700 transition">
+                  <span x-text="t.emoji"></span> <span x-text="t.name"></span>
+                </button>
+              </template>
+            </div>
+
+            <!-- Options bar -->
+            <div class="px-6 py-4 border-t border-zinc-100 bg-zinc-50/50 flex flex-wrap items-center gap-3">
+              <!-- Voice -->
+              <div class="flex items-center gap-2">
+                <i data-lucide="mic" class="w-4 h-4 text-zinc-500"></i>
+                <select x-model="voice" class="text-sm bg-transparent font-medium focus:outline-none cursor-pointer">
+                  <template x-for="v in voices" :key="v.id">
+                    <option :value="v.id" x-text="v.label"></option>
+                  </template>
+                </select>
+                <button class="p-1 rounded hover:bg-zinc-200"><i data-lucide="play-circle" class="w-4 h-4 text-zinc-500"></i></button>
+              </div>
+
+              <div class="h-5 w-px bg-zinc-200"></div>
+
+              <!-- Aspect ratio -->
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-zinc-500">画面</span>
+                <div class="flex bg-zinc-100 rounded-lg p-0.5">
+                  <template x-for="a in aspects" :key="a.id">
+                    <button @click="aspect = a.id"
+                      :class="aspect === a.id ? 'bg-white shadow-sm text-violet-700' : 'text-zinc-600'"
+                      class="px-2.5 py-1 text-xs font-medium rounded-md transition">
+                      <span x-text="a.label"></span>
+                    </button>
+                  </template>
+                </div>
+              </div>
+
+              <div class="h-5 w-px bg-zinc-200"></div>
+
+              <!-- Duration -->
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-zinc-500">时长</span>
+                <select class="text-sm bg-transparent font-medium focus:outline-none cursor-pointer">
+                  <option>30 秒（短视频）</option>
+                  <option>60 秒</option>
+                  <option>90 秒</option>
+                  <option>3 分钟（长视频）</option>
+                </select>
+              </div>
+
+              <!-- Advanced -->
+              <button @click="showAdvanced = !showAdvanced"
+                class="ml-auto flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                高级
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5" :class="showAdvanced ? 'rotate-180' : ''"></i>
+              </button>
+            </div>
+
+            <!-- Advanced panel -->
+            <div x-show="showAdvanced" x-collapse class="px-6 py-4 border-t border-zinc-100 bg-zinc-50 space-y-3">
+              <div class="grid grid-cols-3 gap-4">
+                <div>
+                  <label class="text-xs text-zinc-500 block mb-1">字幕风格</label>
+                  <select class="w-full text-sm bg-white border border-zinc-200 rounded-lg px-3 py-1.5">
+                    <option>白字黑边（默认）</option>
+                    <option>金色描边</option>
+                    <option>渐变彩色</option>
+                    <option>透明背景</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs text-zinc-500 block mb-1">转场效果</label>
+                  <select class="w-full text-sm bg-white border border-zinc-200 rounded-lg px-3 py-1.5">
+                    <option>无</option>
+                    <option>淡入淡出</option>
+                    <option>滑动</option>
+                    <option>随机</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs text-zinc-500 block mb-1">背景音乐</label>
+                  <select class="w-full text-sm bg-white border border-zinc-200 rounded-lg px-3 py-1.5">
+                    <option>🎵 随机匹配</option>
+                    <option>🎼 自定义上传</option>
+                    <option>🔇 关闭</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- CTA -->
+            <div class="px-6 py-4 bg-gradient-to-r from-violet-50 to-fuchsia-50 border-t border-violet-100 flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs text-zinc-500">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                智能匹配素材 · 无版权风险 · 自动审核
+              </div>
+              <button @click="startCreate()"
+                class="gradient-cta text-white font-semibold px-6 py-2.5 rounded-xl text-sm flex items-center gap-2 shadow-lg shadow-violet-500/30">
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                开始创作
+                <span class="text-xs opacity-80">· 消耗 1 配额</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Recent tasks ============ -->
+        <section>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+              <i data-lucide="history" class="w-5 h-5 text-zinc-500"></i>
+              最近创作
+            </h3>
+            <a class="text-sm text-violet-600 hover:underline cursor-pointer">查看全部 →</a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4">
+            <template x-for="task in recentTasks" :key="task.id">
+              <div class="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition cursor-pointer">
+                <!-- Thumbnail -->
+                <div class="aspect-video relative overflow-hidden" :class="task.bg">
+                  <div class="absolute inset-0 flex items-center justify-center">
+                    <i data-lucide="play-circle" class="w-12 h-12 text-white/90 drop-shadow-lg"></i>
+                  </div>
+                  <!-- Status badge -->
+                  <div class="absolute top-2 left-2">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                      :class="task.status === '已完成' ? 'bg-emerald-500 text-white' : (task.status === '生成中' ? 'bg-amber-500 text-white animate-pulse' : 'bg-zinc-700 text-white')"
+                      x-text="task.status"></span>
+                  </div>
+                  <!-- Duration -->
+                  <div class="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded" x-text="task.duration"></div>
+                </div>
+                <!-- Body -->
+                <div class="p-3.5">
+                  <h4 class="font-semibold text-sm line-clamp-1" x-text="task.title"></h4>
+                  <div class="mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
+                    <span x-text="task.template"></span>
+                    <span>·</span>
+                    <span x-text="task.time"></span>
+                  </div>
+                  <div class="mt-3 flex items-center gap-1">
+                    <button class="flex-1 text-xs py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 font-medium">
+                      <i data-lucide="download" class="w-3 h-3 inline -mt-0.5"></i> 下载
+                    </button>
+                    <button class="p-1.5 rounded-lg hover:bg-zinc-100"><i data-lucide="share-2" class="w-3.5 h-3.5 text-zinc-600"></i></button>
+                    <button class="p-1.5 rounded-lg hover:bg-zinc-100"><i data-lucide="more-horizontal" class="w-3.5 h-3.5 text-zinc-600"></i></button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <!-- ============ Stats strip ============ -->
+        <section class="grid grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl border border-zinc-200 p-4">
+            <div class="flex items-center gap-2 text-xs text-zinc-500 mb-1"><i data-lucide="video" class="w-3.5 h-3.5"></i> 本月创作</div>
+            <div class="text-2xl font-bold">28 <span class="text-xs text-zinc-400 font-normal">条</span></div>
+            <div class="text-[11px] text-emerald-600 mt-1">↑ 比上月 +12%</div>
+          </div>
+          <div class="bg-white rounded-xl border border-zinc-200 p-4">
+            <div class="flex items-center gap-2 text-xs text-zinc-500 mb-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i> 累计省时</div>
+            <div class="text-2xl font-bold">42 <span class="text-xs text-zinc-400 font-normal">小时</span></div>
+            <div class="text-[11px] text-zinc-500 mt-1">≈ 5 天工作量</div>
+          </div>
+          <div class="bg-white rounded-xl border border-zinc-200 p-4">
+            <div class="flex items-center gap-2 text-xs text-zinc-500 mb-1"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i> 平均完播率</div>
+            <div class="text-2xl font-bold">68<span class="text-base">%</span></div>
+            <div class="text-[11px] text-emerald-600 mt-1">↑ 行业平均 45%</div>
+          </div>
+          <div class="bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white rounded-xl p-4 relative overflow-hidden">
+            <div class="flex items-center gap-2 text-xs opacity-90 mb-1"><i data-lucide="zap" class="w-3.5 h-3.5"></i> 升级 Pro</div>
+            <div class="text-base font-bold leading-tight mt-2">解锁无限创作 + 4K 画质 + 团队协作</div>
+            <button class="mt-2 text-xs bg-white text-violet-700 font-bold px-3 py-1 rounded-lg">立即升级 →</button>
+          </div>
+        </section>
+      </div><!-- /View: Create -->
+
+      <!-- ============ View: Templates ============ -->
+      <div x-show="currentView==='templates'" class="space-y-6">
+        <div class="flex items-end gap-3 flex-wrap">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">模板中心</h2>
+            <p class="text-zinc-500 mt-1">一键套用预设结构，省去构思脚本的工夫</p>
+          </div>
+          <button @click="saveCurrentAsTemplate()"
+            class="ml-auto px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition border border-emerald-200">
+            💾 保存当前为模板
+          </button>
+        </div>
+        <!-- Search + Filter row -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="relative">
+            <input type="search" x-model="templateSearch" placeholder="搜索模板标题/描述/标签…"
+              class="w-64 pl-9 pr-3 py-1.5 text-sm rounded-full border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400" />
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+          </div>
+          <template x-for="cat in ['全部','我的','美食','旅行','科技','情感','知识','带货','健康']" :key="cat">
+            <button @click="templateFilter=cat"
+              :class="templateFilter===cat ? 'gradient-brand text-white' : 'bg-white text-zinc-600 border border-zinc-200 hover:border-violet-300'"
+              class="px-3 py-1 rounded-full text-xs font-medium transition" x-text="cat"></button>
+          </template>
+          <span class="ml-auto text-xs text-zinc-500" x-show="filteredTemplates.length !== templates.length + userTemplates.length"
+            x-text="'显示 ' + filteredTemplates.length + ' 个'"></span>
+        </div>
+
+        <div x-show="!filteredTemplates.length" class="bg-white rounded-2xl border border-zinc-200 p-12 text-center">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-zinc-100 flex items-center justify-center text-2xl">📋</div>
+          <p class="text-sm text-zinc-500">没找到匹配的模板</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <template x-for="t in filteredTemplates" :key="t.id">
+            <div class="bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition flex flex-col group">
+              <div class="aspect-video relative cursor-pointer" :class="t.gradient" @click="previewTemplate(t)">
+                <div class="absolute inset-0 flex items-center justify-center text-5xl transition group-hover:scale-110" x-text="t.emoji"></div>
+                <span class="absolute top-2 left-2 text-[10px] bg-black/60 text-white px-1.5 py-0.5 rounded font-medium" x-text="t.category"></span>
+                <span class="absolute top-2 right-2 text-[10px] bg-white/90 text-zinc-700 px-1.5 py-0.5 rounded font-mono" x-text="t.duration + 's'"></span>
+                <span x-show="t.user_custom" class="absolute bottom-2 right-2 text-[10px] bg-emerald-500 text-white px-1.5 py-0.5 rounded font-bold">自定义</span>
+                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                  <span class="text-white text-xs font-semibold bg-white/20 backdrop-blur px-2.5 py-1 rounded-full">👁 预览脚本</span>
+                </div>
+              </div>
+              <div class="p-4 flex-1 flex flex-col">
+                <h3 class="font-bold text-zinc-900" x-text="t.title"></h3>
+                <p class="text-xs text-zinc-500 mt-1 line-clamp-2 flex-1" x-text="t.description"></p>
+                <div class="mt-2 flex flex-wrap gap-1">
+                  <template x-for="tag in (t.tags || []).slice(0, 4)" :key="tag">
+                    <span class="text-[10px] bg-zinc-100 text-zinc-600 px-1.5 py-0.5 rounded" x-text="'#' + tag"></span>
+                  </template>
+                </div>
+                <div class="mt-3 flex gap-2">
+                  <button @click="applyTemplate(t)"
+                    class="flex-1 py-2 rounded-lg gradient-brand text-white text-sm font-semibold hover:opacity-90 transition">
+                    使用此模板
+                  </button>
+                  <button @click="previewTemplate(t)"
+                    class="px-3 py-2 rounded-lg bg-zinc-100 text-zinc-600 hover:bg-zinc-200 text-sm" title="预览">👁</button>
+                  <button x-show="t.user_custom" @click="deleteUserTemplate(t.id)"
+                    class="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-sm" title="删除">🗑</button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Template preview modal -->
+        <div x-show="templatePreviewOpen" x-cloak @click.self="templatePreviewOpen = false"
+          class="fixed inset-0 bg-zinc-900/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-2xl" @click.stop>
+            <div class="p-5 border-b border-zinc-100 flex items-start gap-4">
+              <div class="w-14 h-14 rounded-xl flex items-center justify-center text-3xl shrink-0" :class="templatePreviewObj.gradient" x-text="templatePreviewObj.emoji"></div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-bold text-lg text-zinc-900" x-text="templatePreviewObj.title"></h3>
+                <p class="text-sm text-zinc-500 mt-0.5" x-text="templatePreviewObj.description"></p>
+                <div class="mt-1.5 flex gap-1.5 flex-wrap text-[10px]">
+                  <span class="bg-zinc-100 px-1.5 py-0.5 rounded" x-text="templatePreviewObj.category"></span>
+                  <span class="bg-zinc-100 px-1.5 py-0.5 rounded font-mono" x-text="templatePreviewObj.duration + ' 秒'"></span>
+                </div>
+              </div>
+              <button @click="templatePreviewOpen = false" class="text-zinc-400 hover:text-zinc-700 px-2">✕</button>
+            </div>
+            <div class="flex-1 overflow-auto p-5">
+              <div class="text-xs uppercase tracking-widest text-zinc-500 font-bold mb-2">完整脚本</div>
+              <div class="text-sm text-zinc-800 leading-relaxed whitespace-pre-wrap bg-zinc-50 rounded-lg p-4 border border-zinc-200"
+                x-text="templatePreviewObj.topic || '（无脚本预览）'"></div>
+            </div>
+            <div class="p-4 border-t border-zinc-100 flex gap-2">
+              <button @click="applyTemplate(templatePreviewObj); templatePreviewOpen = false"
+                class="flex-1 py-2.5 rounded-lg gradient-brand text-white text-sm font-semibold">使用此模板</button>
+              <button @click="templatePreviewOpen = false"
+                class="px-4 py-2.5 rounded-lg bg-zinc-100 text-zinc-700 text-sm font-medium">关闭</button>
+            </div>
+          </div>
+        </div>
+      </div><!-- /View: Templates -->
+
+      <!-- ============ View: Music ============ -->
+      <div x-show="currentView==='music'" class="space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">音乐库</h2>
+          <p class="text-zinc-500 mt-1">点击试听 · 点击分类标签可自定义归类，存到本地浏览器</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <template x-for="cat in ['全部','收藏','轻柔','活力','电影感','律动','氛围']" :key="cat">
+            <button @click="musicFilter=cat"
+              :class="musicFilter===cat ? 'gradient-brand text-white' : 'bg-white text-zinc-600 border border-zinc-200 hover:border-violet-300'"
+              class="px-3 py-1 rounded-full text-xs font-medium transition" x-text="cat"></button>
+          </template>
+          <div class="ml-auto text-xs text-zinc-500" x-show="bgmTracks.length" x-text="'共 ' + bgmTracks.length + ' 首'"></div>
+        </div>
+
+        <div x-show="!bgmTracks.length" class="text-center py-16 text-zinc-400">音乐库加载中...</div>
+        <div class="bg-white rounded-2xl border border-zinc-200 overflow-hidden divide-y divide-zinc-100">
+          <template x-for="(t, idx) in filteredMusic" :key="t.id">
+            <div class="flex items-center gap-3 px-4 py-3 hover:bg-zinc-50 transition">
+              <button @click="togglePlayTrack(t)"
+                class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition"
+                :class="(musicCurrentTrack && musicCurrentTrack.id === t.id && musicPlaying) ? 'gradient-brand text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'">
+                <span x-show="!(musicCurrentTrack && musicCurrentTrack.id === t.id && musicPlaying)">▶</span>
+                <span x-show="musicCurrentTrack && musicCurrentTrack.id === t.id && musicPlaying">⏸</span>
+              </button>
+              <div class="flex-1 min-w-0">
+                <div class="font-medium text-sm text-zinc-900" x-text="t.name"></div>
+                <!-- Editable category tag -->
+                <div class="mt-0.5 relative" x-data="{ catOptions: ['轻柔','活力','电影感','律动','氛围','其他'] }">
+                  <button @click="editingTagFor === t.id ? (editingTagFor = null) : (editingTagFor = t.id)"
+                    class="text-[11px] px-1.5 py-0.5 rounded inline-flex items-center gap-1 transition"
+                    :class="bgmUserTags[t.id] ? 'bg-amber-100 text-amber-700' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'"
+                    :title="bgmUserTags[t.id] ? '自定义分类（点击修改/清除）' : '自动分类（点击自定义）'">
+                    <span x-text="musicCatOf(t)"></span>
+                    <span class="text-[9px] opacity-60" x-text="bgmUserTags[t.id] ? '✎' : '+'"></span>
+                  </button>
+                  <div x-show="editingTagFor === t.id" @click.outside="editingTagFor = null"
+                    class="absolute z-20 mt-1 left-0 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 w-28 text-[11px]">
+                    <template x-for="opt in catOptions" :key="opt">
+                      <button @click="setBgmTag(t, opt)"
+                        class="block w-full text-left px-3 py-1 hover:bg-zinc-100"
+                        :class="musicCatOf(t) === opt ? 'font-bold text-violet-700' : 'text-zinc-600'"
+                        x-text="opt"></button>
+                    </template>
+                    <div class="border-t border-zinc-100 mt-1 pt-1" x-show="bgmUserTags[t.id]">
+                      <button @click="setBgmTag(t, null)"
+                        class="block w-full text-left px-3 py-1 hover:bg-rose-50 text-rose-600">清除自定义</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <button @click="toggleFavorite(t.id)"
+                class="text-zinc-400 hover:text-rose-500 transition shrink-0 text-lg"
+                x-text="musicFavorites.includes(t.id) ? '❤' : '♡'"></button>
+              <button @click="useAsDefaultBgm(t)"
+                class="text-[11px] px-2 py-1 rounded shrink-0 transition"
+                :class="bgmSelection === t.id ? 'bg-emerald-100 text-emerald-700' : 'bg-violet-50 text-violet-700 hover:bg-violet-100'"
+                x-text="bgmSelection === t.id ? '✓ 已选' : '设为默认'"></button>
+            </div>
+          </template>
+        </div>
+      </div><!-- /View: Music -->
+
+      <!-- ============ View: Upgrade ============ -->
+      <div x-show="currentView==='upgrade'" class="space-y-8">
+        <div class="text-center">
+          <h2 class="text-3xl font-bold tracking-tight">选择适合你的套餐</h2>
+          <p class="text-zinc-500 mt-2">从免费起步，按需解锁更多算力与素材库</p>
+
+          <!-- Billing cycle toggle -->
+          <div class="mt-5 inline-flex items-center bg-zinc-100 rounded-full p-1 text-sm">
+            <button @click="billingCycle='monthly'"
+              :class="billingCycle==='monthly' ? 'bg-white shadow-sm text-zinc-900' : 'text-zinc-600'"
+              class="px-4 py-1.5 rounded-full font-medium transition">月付</button>
+            <button @click="billingCycle='yearly'"
+              :class="billingCycle==='yearly' ? 'bg-white shadow-sm text-zinc-900' : 'text-zinc-600'"
+              class="px-4 py-1.5 rounded-full font-medium transition flex items-center gap-1.5">
+              年付 <span class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold">省 2 个月</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <template x-for="plan in plans" :key="plan.id">
+            <div :class="plan.featured ? 'ring-2 ring-violet-400 shadow-xl md:scale-105' : 'border border-zinc-200 shadow-sm'"
+                 class="bg-white rounded-2xl p-6 flex flex-col relative">
+              <span x-show="plan.featured" class="absolute -top-3 left-1/2 -translate-x-1/2 gradient-brand text-white text-[11px] px-3 py-1 rounded-full font-bold">推荐</span>
+              <div class="text-sm font-bold text-zinc-500" x-text="plan.name"></div>
+              <div class="mt-2 flex items-baseline gap-1">
+                <span class="text-3xl font-bold" x-text="'$' + (billingCycle==='monthly' ? plan.priceMonthly : Math.round(plan.priceYearly/12))"></span>
+                <span class="text-xs text-zinc-500">/ mo</span>
+              </div>
+              <div class="mt-1 text-[11px] text-zinc-500">
+                <span x-show="billingCycle==='monthly'">按月付</span>
+                <span x-show="billingCycle==='yearly'" x-text="'$' + plan.priceYearly + ' / 年（折合月费）'"></span>
+              </div>
+              <p class="mt-1 text-xs text-zinc-500" x-text="plan.tagline"></p>
+              <ul class="mt-4 space-y-2 flex-1">
+                <template x-for="feat in plan.features" :key="feat.label">
+                  <li class="flex items-start gap-2 text-sm">
+                    <span :class="feat.included ? 'text-emerald-500' : 'text-zinc-300'" class="mt-0.5" x-text="feat.included ? '✓' : '✕'"></span>
+                    <span :class="feat.included ? 'text-zinc-700' : 'text-zinc-400 line-through'" x-text="feat.label"></span>
+                  </li>
+                </template>
+              </ul>
+              <button @click="selectPlan(plan)"
+                :disabled="billingLoading || plan.id === 'free'"
+                :class="plan.featured ? 'gradient-cta text-white' : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200'"
+                class="mt-5 w-full py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-60 disabled:cursor-not-allowed"
+                x-text="plan.id === 'free' ? '当前套餐' : (billingLoading ? '正在跳转支付…' : (billingCycle==='yearly' ? ('年付 ' + plan.name) : ('升级到 ' + plan.name)))"></button>
+            </div>
+          </template>
+        </div>
+
+        <!-- Comparison table -->
+        <div class="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
+          <div class="px-6 py-4 border-b border-zinc-100">
+            <h3 class="font-bold text-zinc-900">详细对比</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-zinc-100">
+                  <th class="text-left px-6 py-3 text-zinc-500 font-medium">功能</th>
+                  <th class="px-4 py-3 font-semibold text-zinc-700">Free</th>
+                  <th class="px-4 py-3 font-semibold text-violet-700">Pro</th>
+                  <th class="px-4 py-3 font-semibold text-zinc-700">Team</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="row in comparisonRows" :key="row.label">
+                  <tr class="border-b border-zinc-50">
+                    <td class="px-6 py-2.5 text-zinc-700" x-text="row.label"></td>
+                    <template x-for="planId in ['free','pro','team']" :key="planId">
+                      <td class="px-4 py-2.5 text-center">
+                        <span x-show="row[planId] === true" class="text-emerald-500">✓</span>
+                        <span x-show="row[planId] === false" class="text-zinc-300">—</span>
+                        <span x-show="row[planId] !== true && row[planId] !== false" class="text-zinc-700 text-xs" x-text="row[planId]"></span>
+                      </td>
+                    </template>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- FAQ -->
+        <div class="bg-white rounded-2xl border border-zinc-200 p-6">
+          <h3 class="font-bold text-zinc-900 mb-3">常见问题</h3>
+          <div class="space-y-3" x-data="{ open: -1 }">
+            <template x-for="(qa, i) in faqs" :key="qa.q">
+              <div class="border-b border-zinc-100 pb-3 last:border-0 last:pb-0">
+                <button @click="open = open === i ? -1 : i" class="flex w-full items-center justify-between text-left">
+                  <span class="text-sm font-medium text-zinc-800" x-text="qa.q"></span>
+                  <span class="text-zinc-400 ml-2 transition" :class="open === i ? 'rotate-45' : ''" x-text="'+'"></span>
+                </button>
+                <div x-show="open === i" x-collapse class="text-xs text-zinc-500 mt-2 leading-relaxed" x-text="qa.a"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Trust footer -->
+        <div class="text-center text-xs text-zinc-500 space-y-1">
+          <div>所有套餐包含商用授权 · 素材来自 Pexels / Pixabay（均允许商用）</div>
+          <div>价格以美元结算，由 Paddle 处理销售税（VAT/GST）</div>
+          <div>7 天无理由退款 · 随时取消订阅</div>
+        </div>
+      </div><!-- /View: Upgrade -->
+
+      <!-- ============ View: Stats (placeholder) ============ -->
+      <div x-show="currentView==='stats'" class="space-y-6">
+        <div class="flex items-center gap-3">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">数据统计</h2>
+            <p class="text-zinc-500 mt-1">基于本机已生成的视频</p>
+          </div>
+          <button @click="loadStats()" class="ml-auto px-3 py-1.5 text-xs rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700">🔄 刷新</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-zinc-200 p-5">
+            <div class="text-2xl">🎬</div>
+            <div class="mt-2 text-2xl font-bold text-zinc-900" x-text="statsData.total"></div>
+            <div class="text-xs text-zinc-500">累计视频</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-zinc-200 p-5">
+            <div class="text-2xl">📈</div>
+            <div class="mt-2 text-2xl font-bold text-zinc-900" x-text="statsData.this_month"></div>
+            <div class="text-xs text-zinc-500">近 30 天新增</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-zinc-200 p-5">
+            <div class="text-2xl">⏱</div>
+            <div class="mt-2 text-2xl font-bold text-zinc-900" x-text="(statsData.avg_duration || 0) + 's'"></div>
+            <div class="text-xs text-zinc-500">平均时长</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-zinc-200 p-5">
+            <div class="text-2xl">🔋</div>
+            <div class="mt-2 text-2xl font-bold text-zinc-900" x-text="Math.max(0, 30 - statsData.this_month)"></div>
+            <div class="text-xs text-zinc-500">本月剩余配额</div>
+            <div class="text-[11px] text-zinc-400 mt-1">/ 30</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-zinc-200 p-6">
+          <h3 class="font-bold mb-3">最近 7 天</h3>
+          <div class="flex items-end gap-2 h-32">
+            <template x-for="(h, i) in statsData.weekly_buckets" :key="i">
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="text-[10px] text-zinc-500" x-show="h > 0" x-text="h"></div>
+                <div class="w-full gradient-brand rounded-t transition-all"
+                     :style="`height:${Math.max(4, (h / Math.max(1, Math.max(...statsData.weekly_buckets))) * 100)}%`"></div>
+                <span class="text-[10px] text-zinc-500" x-text="(i===6 ? '今' : '周' + (i+1))"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div><!-- /View: Stats -->
+
+      <!-- ============ View: Videos / Settings (placeholder) ============ -->
+      <div x-show="currentView==='videos'" class="space-y-4">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">我的视频</h2>
+            <p class="text-zinc-500 mt-1" x-text="historyItems.length ? ('共 ' + historyItems.length + ' 条历史视频') : '历史生成的视频列表'"></p>
+          </div>
+          <div class="ml-auto flex items-center gap-2">
+            <!-- Search -->
+            <div class="relative">
+              <input type="search" x-model="videoSearch" placeholder="搜索脚本/标题…"
+                class="w-56 pl-9 pr-3 py-1.5 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400" />
+              <i data-lucide="search" class="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+            </div>
+            <!-- Sort -->
+            <select x-model="videoSort" class="text-sm px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white">
+              <option value="recent">最近</option>
+              <option value="oldest">最早</option>
+              <option value="longest">时长 ↓</option>
+              <option value="shortest">时长 ↑</option>
+            </select>
+            <button @click="loadHistory()" class="px-3 py-1.5 text-xs rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700">🔄 刷新</button>
+          </div>
+        </div>
+
+        <!-- Filter chips -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <template x-for="f in [{k:'all',label:'全部'},{k:'fav',label:'⭐ 收藏'},{k:'week',label:'本周'},{k:'month',label:'本月'}]" :key="f.k">
+            <button @click="videoFilter = f.k"
+              :class="videoFilter === f.k ? 'gradient-brand text-white' : 'bg-white text-zinc-600 border border-zinc-200 hover:border-violet-300'"
+              class="px-3 py-1 rounded-full text-xs font-medium transition" x-text="f.label"></button>
+          </template>
+          <span class="ml-auto text-xs text-zinc-500" x-show="filteredHistory.length !== historyItems.length"
+            x-text="'显示 ' + filteredHistory.length + ' / ' + historyItems.length"></span>
+        </div>
+
+        <div x-show="historyLoading" class="text-center py-16 text-zinc-400 text-sm">加载中...</div>
+        <div x-show="!historyLoading && !filteredHistory.length"
+          class="bg-white rounded-2xl border border-zinc-200 p-12 text-center">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-zinc-100 flex items-center justify-center text-2xl">🎬</div>
+          <p class="text-sm text-zinc-500" x-text="historyItems.length ? '没有匹配的视频，换个搜索词试试' : '还没有历史视频 · 去「创作中心」生成第一条吧'"></p>
+          <a href="#" @click.prevent="currentView='create'" class="inline-block mt-3 px-4 py-1.5 text-xs rounded-lg gradient-brand text-white font-medium">前往创作 →</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <template x-for="item in filteredHistory" :key="item.task_id">
+            <div class="bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-lg transition flex flex-col group">
+              <div class="aspect-video bg-zinc-100 relative cursor-pointer" @click="playVideo(item)">
+                <img :src="apiBase + item.thumbnail" :alt="item.subject" loading="lazy"
+                     class="w-full h-full object-cover transition group-hover:scale-105" />
+                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                  <span class="text-white text-3xl">▶</span>
+                </div>
+                <!-- Favorite badge -->
+                <button @click.stop="toggleVideoFavorite(item.task_id)"
+                  class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/50 backdrop-blur text-white hover:bg-black/70 text-sm transition"
+                  x-text="videoFavorites.includes(item.task_id) ? '⭐' : '☆'" title="收藏"></button>
+                <span class="absolute bottom-1 right-1 text-[10px] bg-black/70 text-white px-1.5 py-0.5 rounded font-mono"
+                      x-text="item.audio_duration ? (item.audio_duration + 's') : ''"></span>
+                <span x-show="item.tags && item.tags.length"
+                  class="absolute bottom-1 left-1 text-[10px] bg-violet-600/90 text-white px-1.5 py-0.5 rounded"
+                  x-text="item.tags && item.tags.length ? item.tags[0] : ''"></span>
+              </div>
+              <div class="p-3 flex-1 flex flex-col">
+                <div class="font-semibold text-sm text-zinc-900 truncate" x-text="item.subject" :title="item.subject"></div>
+                <div class="text-[11px] text-zinc-400 mt-0.5" x-text="formatDate(item.created_at)"></div>
+                <div class="mt-2 flex gap-2">
+                  <button @click="openStoryboard([item.task_id])"
+                    class="flex-1 text-[11px] py-1.5 rounded bg-violet-50 text-violet-700 hover:bg-violet-100 font-medium">🎨 分镜画板</button>
+                  <a :href="apiBase + item.video_url" :download="item.task_id.slice(0,8)+'.mp4'"
+                    class="text-[11px] py-1.5 px-2 rounded bg-zinc-100 text-zinc-600 hover:bg-zinc-200" title="下载">⬇</a>
+                </div>
+                <button @click="quickRegenerate(item)"
+                  class="mt-2 w-full text-[11px] py-1.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium border border-amber-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  :disabled="regeneratingIds.includes(item.task_id)"
+                  x-text="regeneratingIds.includes(item.task_id) ? '⏳ 正在重生成…' : '🔄 基于这条快速重生成'"></button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div x-show="currentView==='settings'" class="space-y-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">个人设置</h2>
+          <p class="text-zinc-500 mt-1">下次生成视频时自动套用这些偏好</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-zinc-200 p-6 space-y-5">
+          <h3 class="font-bold text-zinc-900">创作默认值</h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label class="block">
+              <span class="text-xs font-semibold text-zinc-700">默认画面比例</span>
+              <select x-model="userPrefs.defaultAspect" data-testid="pref-aspect" class="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-400">
+                <option value="9:16">9:16 竖屏（抖音/小红书）</option>
+                <option value="16:9">16:9 横屏（B 站/YouTube）</option>
+                <option value="1:1">1:1 方形（朋友圈）</option>
+                <option value="4:3">4:3 传统</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="text-xs font-semibold text-zinc-700">默认配音</span>
+              <select x-model="userPrefs.defaultVoice" class="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-400">
+                <template x-for="v in voices" :key="v.id">
+                  <option :value="v.id" x-text="v.label"></option>
+                </template>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="text-xs font-semibold text-zinc-700">默认字幕风格</span>
+              <select x-model="userPrefs.defaultSubtitle" class="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-400">
+                <template x-for="p in subtitlePresets" :key="p.id">
+                  <option :value="p.id" x-text="p.label"></option>
+                </template>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="text-xs font-semibold text-zinc-700">默认 BGM</span>
+              <select x-model="userPrefs.defaultBgm" class="mt-1 w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-400">
+                <option value="none">无</option>
+                <option value="random">🎲 随机</option>
+                <template x-for="t in bgmTracks" :key="t.id">
+                  <option :value="t.id" x-text="t.name"></option>
+                </template>
+              </select>
+              <span x-show="!bgmTracks.length" class="text-[10px] text-zinc-400">先去「音乐库」加载曲目</span>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button @click="savePrefs()" class="px-4 py-2 rounded-lg gradient-cta text-white text-sm font-semibold">💾 保存</button>
+            <button @click="resetPrefs()" class="px-4 py-2 rounded-lg bg-zinc-100 text-zinc-700 text-sm font-medium hover:bg-zinc-200">↺ 重置</button>
+            <span x-show="prefsSaved" class="text-xs text-emerald-600 font-medium" x-text="prefsSavedMsg"></span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-zinc-200 p-6">
+          <h3 class="font-bold text-zinc-900 mb-3">数据管理</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-700">已保存的自定义模板</span>
+              <span class="text-zinc-500" x-text="userTemplates.length + ' 个'"></span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-700">收藏的音乐</span>
+              <span class="text-zinc-500" x-text="musicFavorites.length + ' 首'"></span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-700">收藏的视频</span>
+              <span class="text-zinc-500" x-text="videoFavorites.length + ' 条'"></span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-700">自定义 BGM 标签</span>
+              <span class="text-zinc-500" x-text="Object.keys(bgmUserTags).length + ' 个'"></span>
+            </div>
+            <button @click="clearLocalData()" class="mt-2 text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100">清空本地缓存（模板/收藏/偏好）</button>
+          </div>
+
+          <!-- Export / Import -->
+          <div class="mt-4 pt-4 border-t border-zinc-100">
+            <h4 class="font-semibold text-sm text-zinc-800 mb-2">配置备份</h4>
+            <p class="text-[11px] text-zinc-500 mb-3">把偏好、模板、收藏、BGM 标签全部打包成一个 JSON 文件，换浏览器时可以一键还原。</p>
+            <div class="flex flex-wrap gap-2">
+              <button @click="exportConfig()"
+                class="text-xs px-3 py-2 rounded-lg bg-violet-100 text-violet-700 hover:bg-violet-200 font-medium">⬇ 导出配置</button>
+              <label class="text-xs px-3 py-2 rounded-lg bg-zinc-100 text-zinc-700 hover:bg-zinc-200 font-medium cursor-pointer">
+                ⬆ 导入配置
+                <input type="file" accept="application/json,.json" class="hidden" @change="importConfig($event)">
+              </label>
+              <span x-show="importMessage" class="text-xs px-2 py-2 self-center"
+                :class="importMessageError ? 'text-red-600' : 'text-emerald-600'" x-text="importMessage"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+        <div class="text-center text-xs text-zinc-400 pt-4 pb-2">
+          视频工厂 PRO · 基于 MoneyPrinterTurbo (MIT) · 仅供演示
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ Generation Modal ============ -->
+  <div x-show="generating" x-cloak @click.self="generating = false"
+    class="fixed inset-0 bg-zinc-900/60 backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl" @click.stop>
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl gradient-brand mx-auto flex items-center justify-center mb-4 animate-pulse">
+          <i data-lucide="wand-2" class="w-8 h-8 text-white"></i>
+        </div>
+        <h3 class="text-xl font-bold">AI 正在创作中...</h3>
+        <p class="text-sm text-zinc-500 mt-1" x-text="currentStep"></p>
+      </div>
+
+      <!-- Progress steps -->
+      <div class="space-y-3 mb-6">
+        <template x-for="(step, i) in steps" :key="step.name">
+          <div class="flex items-center gap-3">
+            <div :class="stepIconClass(i)" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0">
+              <template x-if="step.status === 'done'"><i data-lucide="check" class="w-4 h-4 text-white"></i></template>
+              <template x-if="step.status === 'active'"><i data-lucide="loader-2" class="w-4 h-4 text-white animate-spin"></i></template>
+              <template x-if="step.status === 'pending'"><span class="text-xs font-bold text-zinc-400" x-text="i+1"></span></template>
+            </div>
+            <div class="flex-1">
+              <div class="text-sm font-medium" :class="step.status === 'pending' ? 'text-zinc-400' : 'text-zinc-900'" x-text="step.name"></div>
+              <div class="text-xs text-zinc-500" x-text="step.detail"></div>
+            </div>
+            <div class="text-xs text-zinc-400" x-show="step.status === 'done'">✓</div>
+          </div>
+        </template>
+      </div>
+
+      <button @click="generating = false" class="w-full py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-sm font-medium text-zinc-700">取消</button>
+    </div>
+  </div>
+
+  <!-- ============ Result Modal ============ -->
+  <div x-show="videoUrl" x-cloak @click.self="videoUrl = ''"
+    class="fixed inset-0 bg-zinc-900/60 backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl p-6 max-w-lg w-full mx-4 shadow-2xl" @click.stop>
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-600"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-zinc-900">视频生成完成 🎉</h3>
+          <p class="text-xs text-zinc-500">用时约 <span x-text="genDuration"></span> 秒</p>
+        </div>
+        <button @click="videoUrl = ''" class="ml-auto text-zinc-400 hover:text-zinc-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <video :src="videoUrl" controls autoplay loop class="w-full rounded-2xl bg-black max-h-[420px]"></video>
+      <div class="flex gap-2 mt-4">
+        <a :href="videoUrl" :download="videoFilename" class="flex-1 py-2.5 rounded-xl gradient-cta text-white text-sm font-semibold text-center">下载视频</a>
+        <button @click="openStoryboard([currentTaskId])" class="flex-1 py-2.5 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 text-sm font-semibold">🎬 打开画板</button>
+        <button @click="videoUrl = ''" class="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-sm font-medium text-zinc-700">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Storyboard Canvas Modal ============ -->
+  <div x-show="boardOpen" x-cloak
+    class="fixed inset-0 bg-zinc-900/70 backdrop-blur-sm flex items-stretch justify-center z-50 p-3 sm:p-6">
+    <div class="bg-white rounded-2xl w-full max-w-6xl flex flex-col overflow-hidden shadow-2xl" @click.stop>
+
+    <!-- Header -->
+    <div class="px-5 py-4 border-b border-zinc-100 flex items-center gap-3 flex-wrap">
+      <div class="w-9 h-9 rounded-xl gradient-brand flex items-center justify-center text-white">🎬</div>
+      <div>
+        <div class="font-bold text-zinc-900">分镜画板</div>
+        <div class="text-xs text-zinc-500">逐段查看画面 · 调试字幕与素材匹配 · 编辑后整体重生成</div>
+      </div>
+
+      <!-- Episode tabs (only when multiple, and not in compare mode) -->
+      <div x-show="boardTaskIds.length > 1 && !boardCompareMode" class="ml-2 flex gap-1 overflow-x-auto scrollbar-thin max-w-md">
+        <template x-for="(tid, i) in boardTaskIds" :key="tid">
+          <button @click="switchBoardTab(i)"
+            :class="boardTabIndex === i ? 'gradient-brand text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap" x-text="'第 ' + (i+1) + ' 集'"></button>
+        </template>
+      </div>
+
+      <!-- Compare-mode toggle (only when multiple tasks) -->
+      <button x-show="boardTaskIds.length > 1"
+        @click="toggleBoardCompare()"
+        :class="boardCompareMode ? 'gradient-brand text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'"
+        class="ml-2 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1">
+        <span x-text="boardCompareMode ? '⇋ 单集模式' : '⇆ 对比模式'"></span>
+      </button>
+
+      <button @click="boardOpen = false" class="ml-auto text-zinc-400 hover:text-zinc-700 px-2">✕</button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-auto p-5 bg-zinc-50">
+      <!-- Compare mode: side-by-side multi-task view -->
+      <div x-show="boardCompareMode" class="grid gap-4"
+        :class="boardTaskIds.length === 2 ? 'grid-cols-2' : (boardTaskIds.length === 3 ? 'grid-cols-3' : 'grid-cols-2')">
+        <template x-for="(item, ti) in boardCompareData" :key="item.taskId">
+          <div class="bg-white rounded-xl border border-zinc-200 overflow-hidden flex flex-col">
+            <div class="px-3 py-2 border-b border-zinc-100 flex items-center gap-2 bg-zinc-50">
+              <span class="text-[11px] font-bold text-zinc-700" x-text="'第 ' + (ti+1) + ' 集'"></span>
+              <span class="text-[10px] text-zinc-400 font-mono truncate" x-text="item.taskId.slice(0,8) + '…'"></span>
+              <span class="ml-auto text-[10px] text-zinc-500" x-show="item.segments.length"
+                x-text="item.segments.length + ' 段 · ' + (item.meta.audio_duration || 0).toFixed(0) + 's'"></span>
+            </div>
+            <div x-show="item.loading" class="p-6 text-center text-xs text-zinc-400">加载中…</div>
+            <div x-show="item.error" class="p-6 text-center text-xs text-red-500" x-text="item.error"></div>
+            <div x-show="!item.loading && !item.error" class="overflow-auto max-h-[60vh] p-2 space-y-2">
+              <template x-for="(seg, i) in item.segments" :key="i">
+                <div class="flex gap-2 p-1.5 rounded hover:bg-zinc-50">
+                  <div class="shrink-0 w-20 relative">
+                    <img :src="compareThumbUrl(item, i)" loading="lazy"
+                         class="w-full aspect-video object-cover rounded bg-zinc-100" />
+                    <div class="absolute bottom-0.5 left-0.5 bg-black/70 text-white text-[9px] px-1 rounded" x-text="seg.start.toFixed(1) + 's'"></div>
+                  </div>
+                  <div class="flex-1 min-w-0 text-[11px] leading-snug text-zinc-700 line-clamp-3" x-text="seg.text"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Single-task view (hidden in compare mode) -->
+      <div x-show="!boardCompareMode">
+      <!-- Loading -->
+      <div x-show="boardLoading" class="text-center py-16 text-zinc-500">
+        <svg class="animate-spin h-8 w-8 mx-auto mb-3 text-violet-500" viewBox="0 0 24 24" fill="none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        正在加载分镜数据...
+      </div>
+
+      <!-- Error -->
+      <div x-show="boardError && !boardLoading" class="text-center py-16 text-red-500" x-text="boardError"></div>
+
+      <!-- Segments grid -->
+      <div x-show="!boardLoading && !boardError" class="space-y-3" x-ref="segList"
+           x-init="$nextTick(() => { if (window.Sortable) Sortable.create($refs.segList, { animation: 150, handle: '.drag-handle', onEnd: (e) => { if (e.oldIndex !== e.newIndex) { const moved = boardSegments.splice(e.oldIndex, 1)[0]; boardSegments.splice(e.newIndex, 0, moved); } } }); })">
+        <template x-for="(seg, i) in boardSegments" :key="i">
+          <div class="bg-white rounded-xl border border-zinc-200 p-3 flex gap-4 hover:shadow-md transition group">
+            <!-- Drag handle -->
+            <div class="shrink-0 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing drag-handle text-zinc-300 hover:text-zinc-500 pr-1">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+              <span class="text-[10px] text-zinc-400 mt-0.5" x-text="i+1"></span>
+            </div>
+
+            <!-- Thumbnail -->
+            <div class="shrink-0 w-32 sm:w-40 relative group cursor-pointer" @click="previewSegment(seg)">
+              <img :src="boardThumbUrl(i)" :alt="seg.text" loading="lazy"
+                   class="w-full aspect-video object-cover rounded-lg bg-zinc-100" />
+              <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition rounded-lg flex items-center justify-center">
+                <span class="text-white text-xs font-semibold flex items-center gap-1">▶ 预览</span>
+              </div>
+              <div class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded" x-text="seg.start.toFixed(1) + 's'"></div>
+            </div>
+
+            <!-- Right side: text + controls -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="text-[10px] font-bold bg-zinc-800 text-white rounded px-1.5 py-0.5" x-text="'#' + (i+1)"></span>
+                <span class="text-[10px] text-zinc-400" x-text="seg.start.toFixed(1) + 's → ' + seg.end.toFixed(1) + 's · ' + (seg.end - seg.start).toFixed(1) + 's'"></span>
+                <span class="text-[10px] text-violet-600 bg-violet-50 px-1.5 py-0.5 rounded ml-auto" x-text="'term#' + (seg.term_index + 1)" x-show="seg.term"></span>
+              </div>
+
+              <!-- Editable text -->
+              <textarea x-model="boardSegments[i].text" rows="2"
+                class="w-full text-sm text-zinc-800 bg-zinc-50 border border-transparent hover:border-zinc-200 focus:bg-white focus:border-violet-400 rounded p-1.5 resize-none focus:outline-none"
+                :placeholder="'分镜 ' + (i+1) + ' 字幕'"></textarea>
+
+              <!-- Action row -->
+              <div class="mt-1.5 flex items-center gap-2 flex-wrap">
+                <div x-show="seg.term" class="text-[11px] text-zinc-500 italic flex-1 min-w-0 truncate" x-text="'🔍 ' + seg.term"></div>
+                <button @click="openSwap(i)"
+                  class="text-[11px] px-2 py-1 rounded bg-violet-50 text-violet-700 hover:bg-violet-100 font-medium shrink-0">
+                  <span x-show="!seg.material_url">🔄 换素材</span>
+                  <span x-show="seg.material_url" class="text-emerald-700 bg-emerald-50 px-1 rounded">✓ 已替换</span>
+                </button>
+                <button x-show="seg.material_url" @click="boardSegments[i].material_url = ''"
+                  class="text-[11px] px-2 py-1 rounded bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">
+                  还原
+                </button>
+                <button @click="deleteSegment(i)"
+                  class="text-[11px] px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100 shrink-0 ml-auto opacity-0 group-hover:opacity-100 transition">
+                  🗑 删除
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+    </div><!-- /single-task view wrapper -->
+
+    <!-- Footer -->
+    <div x-show="!boardCompareMode" class="px-5 py-4 border-t border-zinc-100 bg-white flex items-center gap-2 flex-wrap">
+      <div class="text-xs text-zinc-500">
+        <span x-text="boardSegments.length"></span> 个分镜 · 总时长 <span x-text="(boardMeta.audio_duration || 0).toFixed(1)"></span> 秒
+      </div>
+
+      <!-- 字幕样式预设 -->
+      <div class="flex items-center gap-1.5 ml-4">
+        <span class="text-[11px] text-zinc-400">字幕风格</span>
+        <template x-for="p in subtitlePresets" :key="p.id">
+          <button @click="subtitlePreset = p.id"
+            :class="subtitlePreset === p.id ? 'ring-2 ring-violet-400 ' + p.badgeCls : 'bg-zinc-50 text-zinc-600 hover:bg-zinc-100'"
+            class="text-[11px] px-2 py-1 rounded font-medium transition"
+            x-text="p.label" :title="p.tip"></button>
+        </template>
+      </div>
+
+      <!-- BGM 选择 -->
+      <div class="flex items-center gap-1.5 ml-3" x-show="bgmTracks.length">
+        <span class="text-[11px] text-zinc-400">BGM</span>
+        <select x-model="bgmSelection" data-testid="bgm-select" class="text-xs px-2 py-1 rounded border border-zinc-200 bg-white focus:outline-none focus:ring-1 focus:ring-violet-400">
+          <option value="none">无</option>
+          <option value="random">🎲 随机</option>
+          <template x-for="t in bgmTracks" :key="t.id">
+            <option :value="t.id" x-text="t.name"></option>
+          </template>
+        </select>
+        <button x-show="bgmSelection !== 'none' && bgmSelection !== 'random'" @click="previewBgm()"
+          class="text-[11px] px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-200" x-text="bgmPlaying ? '⏸' : '▶'"></button>
+      </div>
+
+      <div class="ml-auto flex gap-2">
+        <button @click="downloadSrt()" class="px-3 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-sm font-medium" title="下载 SRT 字幕">📄 SRT</button>
+        <button @click="previewFullVideo()" class="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-sm font-medium">▶ 完整预览</button>
+        <button @click="regenerateFromEdits()" :disabled="boardRegenerating"
+          class="px-4 py-2 rounded-lg gradient-cta text-white text-sm font-semibold disabled:opacity-40">
+          <span x-show="!boardRegenerating">🔄 应用编辑并重生成</span>
+          <span x-show="boardRegenerating">提交中...</span>
+        </button>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- ============ Preview Modal (single segment) ============ -->
+  <div x-show="previewOpen" x-cloak @click.self="previewOpen = false"
+    class="fixed inset-0 bg-zinc-900/80 flex items-center justify-center z-[60] p-4">
+    <div class="bg-zinc-900 rounded-2xl p-3 max-w-md w-full" @click.stop>
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-xs text-zinc-400">预览分镜 <span x-text="previewIndex + 1"></span></span>
+        <span class="text-xs text-zinc-500 ml-2" x-text="previewSeg.start + 's → ' + previewSeg.end + 's'"></span>
+        <button @click="stopPreview()" class="ml-auto text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <video x-ref="previewVideo" @timeupdate="onPreviewTime()" playsinline
+        class="w-full max-h-[70vh] bg-black rounded-lg"></video>
+      <div class="mt-2 text-xs text-zinc-300" x-text="previewSeg.text"></div>
+    </div>
+  </div>
+
+  <!-- ============ Swap Material Picker Modal ============ -->
+  <div x-show="swapOpen" x-cloak @click.self="swapOpen = false"
+    class="fixed inset-0 bg-zinc-900/70 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+    <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl" @click.stop>
+      <div class="px-5 py-4 border-b border-zinc-100 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-violet-100 flex items-center justify-center">🔄</div>
+        <div>
+          <div class="font-bold text-zinc-900">为分镜 <span x-text="swapIndex + 1"></span> 选素材</div>
+          <div class="text-xs text-zinc-500" x-text="swapSearchTerm ? '🔍 ' + swapSearchTerm : '加载中...'"></div>
+        </div>
+        <input x-model="swapSearchInput" @keydown.enter="rerunSwapSearch()"
+          class="ml-4 flex-1 px-3 py-1.5 text-sm border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500"
+          placeholder="改搜索词，回车搜索" />
+        <button @click="swapOpen = false" class="text-zinc-400 hover:text-zinc-700">✕</button>
+      </div>
+      <div class="flex-1 overflow-auto p-4 bg-zinc-50">
+        <div x-show="swapLoading" class="text-center py-12 text-zinc-500 text-sm">搜索中...</div>
+        <div x-show="!swapLoading && !swapCandidates.length" class="text-center py-12 text-zinc-400 text-sm">无候选</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <template x-for="(c, idx) in swapCandidates" :key="c.url">
+            <button @click="applySwap(c.url)"
+              class="text-left rounded-xl overflow-hidden border border-zinc-200 hover:border-violet-400 hover:shadow-lg transition bg-white">
+              <div class="relative aspect-video bg-black">
+                <img :src="c.preview" :alt="'candidate ' + idx" loading="lazy"
+                     class="w-full h-full object-cover" />
+                <div class="absolute bottom-1 right-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded" x-text="c.duration + 's'"></div>
+              </div>
+              <div class="p-2 text-[11px] text-zinc-500 truncate" :title="c.url" x-text="c.url.split('/').slice(-2).join('/')"></div>
+            </button>
+          </template>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-zinc-100 bg-white text-xs text-zinc-500">
+        点击候选即应用到该分镜。可在画板顶部"应用编辑并重生成"提交全部修改。
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Splitter Modal ============ -->
+  <div x-show="splitterOpen" x-cloak @click.self="splitterOpen = false"
+    class="fixed inset-0 bg-zinc-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-3xl w-full max-h-[90vh] overflow-auto shadow-2xl" @click.stop>
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center">
+          <span class="text-white text-lg">📚</span>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-zinc-900">分集生成 · 长篇小说变系列视频</h3>
+          <p class="text-xs text-zinc-500">粘贴长文 → AI 切成 N 集 → 串行生成 N 个视频</p>
+        </div>
+        <button @click="splitterOpen = false" class="ml-auto text-zinc-400 hover:text-zinc-700">
+          ✕
+        </button>
+      </div>
+
+      <!-- Step 1: paste + episode count -->
+      <div x-show="splitterStep === 'input'">
+        <textarea x-model="splitterRawText" rows="8"
+          class="w-full px-4 py-3 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+          placeholder="粘贴小说片段、长散文、博客文章...（建议 500-5000 字，AI 会切成多集短视频脚本）"></textarea>
+        <div class="flex items-center gap-3 mt-3">
+          <span class="text-xs text-zinc-500">切成几集：</span>
+          <div class="flex gap-1">
+            <template x-for="n in [3,5,7,10]" :key="n">
+              <button @click="splitterEpisodeCount = n"
+                :class="splitterEpisodeCount === n ? 'gradient-brand text-white' : 'bg-zinc-100 text-zinc-600'"
+                class="px-3 py-1 rounded-lg text-xs font-semibold" x-text="n + ' 集'"></button>
+            </template>
+          </div>
+          <span class="ml-auto text-xs text-zinc-400" x-text="splitterRawText.length + ' 字'"></span>
+        </div>
+        <button @click="runSplit()" :disabled="splitting || splitterRawText.length < 100"
+          class="w-full mt-4 py-3 rounded-xl gradient-cta text-white text-sm font-semibold disabled:opacity-40">
+          <span x-show="!splitting">🔪 开始切段（约 15-30 秒）</span>
+          <span x-show="splitting">AI 正在切分叙事弧线...</span>
+        </button>
+      </div>
+
+      <!-- Step 2: review + generate -->
+      <div x-show="splitterStep === 'review'">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-semibold text-zinc-700">AI 切出了 <span class="text-violet-600" x-text="splitterEpisodes.length"></span> 集</span>
+          <button @click="splitterStep = 'input'" class="text-xs text-violet-600 hover:underline">← 重新切</button>
+        </div>
+        <div class="space-y-2 mb-4 max-h-[40vh] overflow-auto pr-2">
+          <template x-for="(ep, i) in splitterEpisodes" :key="i">
+            <div class="p-3 border border-zinc-200 rounded-xl bg-zinc-50">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-violet-600 bg-violet-100 px-2 py-0.5 rounded" x-text="'第 ' + (i+1) + ' 集'"></span>
+                <span class="text-xs text-zinc-400" x-text="ep.length + ' 字'"></span>
+                <span x-show="splitterProgress.i > i" class="ml-auto text-xs text-emerald-600">✓ 已生成</span>
+                <span x-show="splitterProgress.i === i && splitterProgress.running" class="ml-auto text-xs text-violet-600 animate-pulse">生成中...</span>
+              </div>
+              <textarea x-model="splitterEpisodes[i]" rows="4"
+                class="w-full text-xs text-zinc-700 bg-white border border-zinc-200 rounded p-2 focus:outline-none focus:ring-1 focus:ring-violet-400 resize-none"></textarea>
+            </div>
+          </template>
+        </div>
+        <div class="p-3 bg-zinc-50 rounded-xl mb-3 text-xs text-zinc-600">
+          <div class="flex items-center justify-between mb-1">
+            <span>整体进度</span>
+            <span x-text="splitterProgress.i + ' / ' + splitterEpisodes.length"></span>
+          </div>
+          <div class="w-full h-1.5 bg-zinc-200 rounded-full overflow-hidden">
+            <div class="h-full gradient-brand transition-all duration-500" :style="'width:' + (splitterProgress.i / Math.max(1, splitterEpisodes.length) * 100) + '%'"></div>
+          </div>
+          <div class="mt-1 text-zinc-400" x-show="splitterProgress.running" x-text="splitterProgress.msg"></div>
+        </div>
+        <div class="flex gap-2">
+          <button @click="generateAllEpisodes()" :disabled="splitterProgress.running"
+            class="flex-1 py-3 rounded-xl gradient-cta text-white text-sm font-semibold disabled:opacity-40">
+            🎬 全部生成（每集约 1-2 分钟）
+          </button>
+          <button @click="splitterOpen = false" x-show="!splitterProgress.running"
+            class="px-4 py-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-sm">关闭</button>
+        </div>
+      </div>
+
+      <!-- Step 3: results -->
+      <div x-show="splitterStep === 'done'">
+        <p class="text-sm text-zinc-600 mb-3">全部 <span class="font-bold text-violet-600" x-text="splitterResults.length"></span> 集视频已生成：</p>
+        <div class="grid grid-cols-2 gap-3 max-h-[50vh] overflow-auto pr-2">
+          <template x-for="(r, i) in splitterResults" :key="i">
+            <div class="rounded-xl overflow-hidden bg-zinc-100 border border-zinc-200">
+              <video :src="r.url" controls loop class="w-full aspect-video bg-black"></video>
+              <div class="p-2">
+                <div class="text-xs font-bold text-zinc-700" x-text="'第 ' + (i+1) + ' 集'"></div>
+                <a :href="r.url" :download="'episode-' + (i+1) + '.mp4'" class="text-xs text-violet-600 hover:underline">↓ 下载</a>
+              </div>
+            </div>
+          </template>
+        </div>
+        <button @click="closeSplitter()" class="w-full mt-4 py-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-sm">完成</button>
+        <button @click="openStoryboard(splitterResults.map(r => r.taskId))" class="w-full mt-2 py-3 rounded-xl gradient-brand text-white text-sm font-semibold">🎬 打开分镜画板调试</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function app() {
+  return {
+    aspect: '9:16',
+    init() {
+      this.loadPrefs();
+      this.applyPrefsToForm();
+      this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
+    },
+    aspects: [
+      { id: '9:16', label: '📱 竖屏' },
+      { id: '16:9', label: '🖥️ 横屏' },
+      { id: '1:1', label: '⬜ 方形' },
+    ],
+    showAdvanced: false,
+    generating: false,
+    currentStep: '',
+    inputMode: 'topic',
+    scriptCharCount: 0,
+    rewriting: false,
+    voice: 'zh-CN-XiaoxiaoNeural-Female',
+    splitterOpen: false,
+    splitterStep: 'input',
+    splitterRawText: '',
+    splitterEpisodeCount: 5,
+    splitterEpisodes: [],
+    splitting: false,
+    splitterProgress: { i: 0, running: false, msg: '' },
+    splitterResults: [],
+    currentTaskId: '',
+    boardOpen: false,
+    boardLoading: false,
+    boardError: '',
+    boardTaskIds: [],
+    boardTabIndex: 0,
+    boardSegments: [],
+    boardMeta: {},
+    boardRegenerating: false,
+    boardCompareMode: false,  // 对比模式：横向并排显示多 task
+    boardCompareData: [],     // [{ taskId, segments, meta, loading, error }]
+    previewOpen: false,
+    previewIndex: 0,
+    previewSeg: { start: 0, end: 0, text: '' },
+    swapOpen: false,
+    swapIndex: 0,
+    swapSearchTerm: '',
+    swapSearchInput: '',
+    swapCandidates: [],
+    swapLoading: false,
+    bgmTracks: [],
+    bgmSelection: 'none',
+    bgmPlaying: false,
+    currentView: 'create',
+    appliedTemplate: null,
+    musicFilter: '全部',
+    musicFavorites: [],
+    musicCurrentTrack: null,
+    musicPlaying: false,
+    templateFilter: '全部',
+    subtitlePreset: 'minimal',
+    templates: [
+      { id: 'food-1', category: '美食', emoji: '🍜', gradient: 'bg-gradient-to-br from-orange-400 to-red-500',
+        title: '街头小吃探店', duration: 30,
+        description: '聚焦一家店的招牌菜，从制作到入口的完整体验。',
+        tags: ['美食','探店','真人出镜'],
+        script: '这家藏在巷子里的拉面馆已经开了30年。老板每天凌晨4点起床熬汤。招牌的豚骨拉面，汤头奶白浓郁。叉烧是低温慢煮6小时的成果。一口下去，满满的胶原蛋白。',
+        aspect: '9:16', voice: 'zh-CN-XiaoxiaoNeural-Female', preset: 'douyin' },
+      { id: 'food-2', category: '美食', emoji: '🍳', gradient: 'bg-gradient-to-br from-amber-400 to-orange-500',
+        title: '5 分钟快手菜', duration: 45,
+        description: '懒人友好，分步骤教学。',
+        tags: ['美食','教程','简单'],
+        script: '今天教你做番茄炒蛋。第一步，鸡蛋打散加少许盐。第二步，番茄切块。第三步，热锅冷油，鸡蛋下锅快速翻炒。第四步，番茄下锅炒出汁水。最后加盐糖调味，出锅。',
+        aspect: '9:16', voice: 'zh-CN-XiaoxiaoNeural-Female', preset: 'minimal' },
+      { id: 'travel-1', category: '旅行', emoji: '🏔', gradient: 'bg-gradient-to-br from-sky-400 to-blue-600',
+        title: '云南三日游记', duration: 60,
+        description: '风景 + 人文，沉浸式短游记录。',
+        tags: ['旅行','风光','Vlog'],
+        script: '大理的清晨从一碗饵丝开始。洱海的水面像镜子一样。骑行环海，风从耳边吹过。傍晚的喜洲古镇，白族民居在夕阳下泛着金光。这就是慢生活的样子。',
+        aspect: '9:16', voice: 'zh-CN-YunxiNeural-Male', preset: 'gradient' },
+      { id: 'travel-2', category: '旅行', emoji: '🏝', gradient: 'bg-gradient-to-br from-cyan-400 to-teal-500',
+        title: '小众海岛攻略', duration: 40,
+        description: '避开人潮，发现秘境。',
+        tags: ['旅行','海岛','攻略'],
+        script: '这座小岛没有游客，只有本地渔民。海水透明见底。沙滩上的贝壳都是完整的。日落时分，整个海面变成橙红色。租一辆小电驴环岛一圈，只需要两个小时。',
+        aspect: '9:16', voice: 'zh-CN-XiaoxiaoNeural-Female', preset: 'classic' },
+      { id: 'tech-1', category: '科技', emoji: '📱', gradient: 'bg-gradient-to-br from-slate-700 to-zinc-900',
+        title: '新品发布速览', duration: 35,
+        description: '参数 + 卖点，3C 数码开箱风。',
+        tags: ['科技','数码','开箱'],
+        script: '今天上手这款新旗舰。处理器是最新一代骁龙。屏幕亮度突破 3000 尼特。影像系统升级到一英寸大底。续航 5500 毫安时，支持百瓦快充。这是今年最值得买的旗舰之一。',
+        aspect: '9:16', voice: 'zh-CN-YunxiNeural-Male', preset: 'douyin' },
+      { id: 'tech-2', category: '科技', emoji: '🤖', gradient: 'bg-gradient-to-br from-violet-600 to-purple-800',
+        title: 'AI 工具推荐', duration: 50,
+        description: '5 个让效率翻倍的小众工具。',
+        tags: ['科技','AI','效率'],
+        script: '今天推荐 5 个我每天都在用的 AI 工具。第一个是开源的写作助手。第二个是自动生成 PPT 的神器。第三个能帮你做会议纪要。第四个一键抠图。第五个智能翻译。全部免费。',
+        aspect: '16:9', voice: 'zh-CN-YunxiNeural-Male', preset: 'gradient' },
+      { id: 'emotion-1', category: '情感', emoji: '💛', gradient: 'bg-gradient-to-br from-rose-400 to-pink-600',
+        title: '深夜治愈系独白', duration: 40,
+        description: '温柔声线 + 城市夜景，适合晚安向。',
+        tags: ['情感','治愈','配音'],
+        script: '城市睡了，你还醒着。窗外的灯光一盏一盏熄灭。其实没人要求你必须很厉害。允许自己偶尔脆弱，允许自己今天不努力。明天又是新的一天。晚安。',
+        aspect: '9:16', voice: 'zh-CN-XiaoxiaoNeural-Female', preset: 'classic' },
+      { id: 'knowledge-1', category: '知识', emoji: '🧠', gradient: 'bg-gradient-to-br from-emerald-500 to-green-700',
+        title: '冷知识科普', duration: 30,
+        description: '一句话钩子 + 解释，适合算法推荐。',
+        tags: ['知识','科普','涨姿势'],
+        script: '为什么飞机窗户是圆的？因为高空机舱加压后，方形窗户的直角处会应力集中，容易产生裂纹。1950 年代彗星客机的连续空难就源于此。从此以后，所有客机窗户都改成了圆形。',
+        aspect: '9:16', voice: 'zh-CN-YunxiNeural-Male', preset: 'minimal' },
+      { id: 'knowledge-2', category: '知识', emoji: '📚', gradient: 'bg-gradient-to-br from-indigo-500 to-blue-700',
+        title: '历史人物小传', duration: 55,
+        description: '故事化讲述，吸完就停不下来。',
+        tags: ['知识','历史','故事'],
+        script: '1905 年，瑞士专利局的一个小职员发表了四篇论文。其中一篇叫狭义相对论。这个 26 岁的年轻人叫爱因斯坦。在那之前，他连大学教职都找不到。十年后，他提出了广义相对论，彻底改变了我们理解宇宙的方式。',
+        aspect: '9:16', voice: 'zh-CN-YunxiNeural-Male', preset: 'gradient' },
+      { id: 'sale-1', category: '带货', emoji: '🛒', gradient: 'bg-gradient-to-br from-red-500 to-rose-600',
+        title: '直播带货预告', duration: 25,
+        description: '痛点 + 价格冲击，强转化结构。',
+        tags: ['带货','直播','促销'],
+        script: '同样一款精华，专柜卖 599。今天直播间只要 199，还送同款小样。仅限今晚 8 点到 12 点。库存只有 500 件，售完恢复原价。点击下方小黄车，立即抢购。',
+        aspect: '9:16', voice: 'zh-CN-XiaoxiaoNeural-Female', preset: 'douyin' },
+      { id: 'health-1', category: '健康', emoji: '🏃', gradient: 'bg-gradient-to-br from-lime-400 to-green-600',
+        title: '居家健身跟练', duration: 60,
+        description: '动作 + 时长，跟得上练得完。',
+        tags: ['健康','健身','居家'],
+        script: '今天这套居家燃脂训练，不用器械，30 分钟搞定。第一个动作开合跳 60 秒。第二个动作高抬腿 60 秒。第三个动作深蹲 20 次。第四个动作波比跳 15 次。四个动作为一组，做四组。坚持一个月，体型肉眼可见改变。',
+        aspect: '9:16', voice: 'zh-CN-YunxiNeural-Male', preset: 'minimal' },
+      { id: 'health-2', category: '健康', emoji: '🥗', gradient: 'bg-gradient-to-br from-teal-400 to-emerald-600',
+        title: '一周饮食计划', duration: 50,
+        description: '营养师搭配 + 食材清单。',
+        tags: ['健康','饮食','减脂'],
+        script: '这是一份营养师推荐的一周减脂餐。周一，藜麦鸡胸沙拉。周二，三文鱼时蔬。周三，番茄牛肉汤。周四，豆腐菌菇煲。周五，鲜虾意面。周末允许一顿欺骗餐。每餐热量控制在 500 卡以内。',
+        aspect: '9:16', voice: 'zh-CN-XiaoxiaoNeural-Female', preset: 'classic' },
+    ],
+    plans: [
+      { id: 'free', name: 'Free', priceMonthly: 0, priceYearly: 0, tagline: 'For trying it out',
+        features: [
+          { label: '3 videos / month', included: true },
+          { label: '720p export', included: true },
+          { label: 'All 30+ voices', included: true },
+          { label: 'Watermark on export', included: true },
+          { label: 'Storyboard canvas', included: false },
+          { label: 'Commercial license', included: false },
+        ], featured: false },
+      { id: 'pro', name: 'Pro', priceMonthly: 29, priceYearly: 290, tagline: 'For solo creators',
+        features: [
+          { label: '50 videos / month', included: true },
+          { label: '1080p, no watermark', included: true },
+          { label: 'Storyboard canvas', included: true },
+          { label: 'All BGM + custom music', included: true },
+          { label: 'Commercial license', included: true },
+          { label: 'Priority render queue', included: true },
+        ], featured: true },
+      { id: 'team', name: 'Team', priceMonthly: 99, priceYearly: 990, tagline: 'For small teams & agencies',
+        features: [
+          { label: '250 videos / month', included: true },
+          { label: '5 seats included', included: true },
+          { label: '4K export', included: true },
+          { label: 'Custom templates + brand kit', included: true },
+          { label: 'API access', included: true },
+          { label: 'Email support', included: true },
+        ], featured: false },
+    ],
+    billingCycle: 'monthly',  // 'monthly' | 'yearly'
+    userId: '',                // anonymous user_id from /billing/user, persisted to localStorage
+    billingLoading: false,     // disable upgrade button while we hit Paddle
+    comparisonRows: [
+      { label: '每月视频数', free: '3', pro: '50', team: '250' },
+      { label: '最高分辨率', free: '720p', pro: '1080p', team: '4K' },
+      { label: '去水印', free: false, pro: true, team: true },
+      { label: '分镜画板', free: false, pro: true, team: true },
+      { label: '所有 30+ 配音', free: true, pro: true, team: true },
+      { label: '29+ BGM 音乐库', free: true, pro: true, team: true },
+      { label: '上传自定义素材/BGM', free: false, pro: true, team: true },
+      { label: '商用授权', free: false, pro: true, team: true },
+      { label: '自定义品牌套件', free: false, pro: false, team: true },
+      { label: 'API 接入', free: false, pro: false, team: true },
+      { label: '席位', free: '1', pro: '1', team: '5' },
+      { label: '支持', free: '社区', pro: '邮件', team: '邮件优先' },
+    ],
+    faqs: [
+      { q: '免费版有水印吗？', a: '免费版视频右下角会带「VideoForge Pro」小水印，升级到 Pro 版本即可去除。所有导出分辨率都是 720p。' },
+      { q: '积分怎么消耗？', a: '不消耗积分，按月套餐限额即可。720p 视频约 30 秒渲染、1080p 约 2 分钟、4K 约 5 分钟。失败的任务不计数。' },
+      { q: '可以随时取消订阅吗？', a: '可以。月付套餐随时取消，下个月不再续费；年付套餐未使用月份按比例退款。' },
+      { q: '团队版怎么管理成员？', a: '团队管理员可在「个人设置」邀请成员、分配配额、查看使用统计。5 个席位已含在月费中，超出按 $15/席/月 计费。' },
+      { q: '支持哪些支付方式？', a: '通过 Paddle 收款，支持 Visa/Mastercard/AmEx/PayPal。处理全球销售税（VAT/GST），不用你操心。' },
+    ],
+    historyItems: [],
+    historyLoading: false,
+    regeneratingIds: [],  // task_ids currently being regenerated from history
+    importMessage: '',
+    importMessageError: false,
+    videoSearch: '',
+    videoSort: 'recent',
+    videoFilter: 'all',
+    videoFavorites: [],   // task_ids marked as favorite in Videos view
+    templateSearch: '',
+    templatePreviewOpen: false,
+    templatePreviewObj: {},
+    userPrefs: {
+      defaultAspect: '9:16',
+      defaultVoice: 'zh-CN-XiaoxiaoNeural-Female',
+      defaultSubtitle: 'minimal',
+      defaultBgm: 'none',
+    },
+    prefsSaved: false,
+    prefsSavedMsg: '',
+    userTemplates: [],
+    bgmUserTags: {},  // { 'output005.mp3': '电影感' } 覆盖后端默认分类
+    editingTagFor: null,  // 当前正在编辑分类的 track id
+    statsData: { total: 0, this_month: 0, avg_duration: 0, weekly_buckets: [0,0,0,0,0,0,0] },
+    subtitlePresets: [
+      { id: 'minimal',  label: '极简白', tip: '白字 + 黑描边 + 半透明底', badgeCls: 'bg-white text-zinc-900',
+        font_size: 60, text_fore_color: '#FFFFFF', stroke_color: '#000000', stroke_width: 1.5, text_background_color: true,  rounded_subtitle_background: false },
+      { id: 'douyin',   label: '抖音黄', tip: '黄字 + 黑描边，强对比抓眼', badgeCls: 'bg-yellow-400 text-zinc-900',
+        font_size: 64, text_fore_color: '#FFEE00', stroke_color: '#000000', stroke_width: 2.0, text_background_color: false, rounded_subtitle_background: false },
+      { id: 'gradient', label: '渐变描边', tip: '大字 + 加粗描边 + 圆角底', badgeCls: 'bg-gradient-to-r from-violet-500 to-pink-500 text-white',
+        font_size: 68, text_fore_color: '#FFFFFF', stroke_color: '#7C3AED', stroke_width: 2.5, text_background_color: false, rounded_subtitle_background: true  },
+      { id: 'classic',  label: '古风', tip: '大号黑墨字 + 白底', badgeCls: 'bg-zinc-100 text-zinc-900 border border-zinc-300',
+        font_size: 58, text_fore_color: '#1F2937', stroke_color: '#FFFFFF', stroke_width: 0.5, text_background_color: true,  rounded_subtitle_background: false },
+    ],
+    voices: [
+      { id: 'zh-CN-XiaoxiaoNeural-Female', label: '晓晓 · 女声（温柔）' },
+      { id: 'zh-CN-YunxiNeural-Male', label: '云希 · 男声（沉稳）' },
+      { id: 'zh-CN-YunyangNeural-Male', label: '云扬 · 男声（新闻）' },
+      { id: 'zh-CN-XiaoyiNeural-Female', label: '晓伊 · 女声（活泼）' },
+      { id: 'zh-HK-HiuMaanNeural-Female', label: '曉曼 · 粤语女声' },
+    ],
+    videoUrl: '',
+    videoFilename: '',
+    genDuration: 0,
+    apiBase: 'http://127.0.0.1:8080',
+    localMaterialPool: [
+      'cached_101.mp4','cached_102.mp4','cached_103.mp4','cached_104.mp4','cached_105.mp4',
+      'cached_106.mp4','cached_107.mp4','cached_108.mp4','cached_109.mp4','cached_110.mp4',
+      'cached_111.mp4','cached_112.mp4'
+    ],
+    localMaterialDir: '/Users/jinguanghui/MoneyPrinterTurbo/storage/local_videos',
+    steps: [
+      { name: '理解需求 · 生成文案', detail: 'AI 在分析你的主题...', status: 'pending' },
+      { name: '匹配素材 · 下载视频', detail: '从 Pexels 按文案顺序智能筛选', status: 'pending' },
+      { name: '配音合成 · 字幕生成', detail: 'Edge TTS 高清人声', status: 'pending' },
+      { name: '智能剪辑 · 拼接合成', detail: '高清输出', status: 'pending' },
+    ],
+    recentTasks: [
+      { id: 1, title: '秋日通勤穿搭 · 5 个温柔公式', template: '🛍️ 抖音带货', duration: '00:32', time: '2 小时前', status: '已完成', bg: 'bg-gradient-to-br from-rose-300 to-orange-300' },
+      { id: 2, title: '高效学习的 3 个底层逻辑', template: '🎓 知识口播', duration: '00:45', time: '昨天', status: '已完成', bg: 'bg-gradient-to-br from-blue-300 to-violet-300' },
+      { id: 3, title: '夏日傍晚 · 城市随想', template: '🌴 Vlog 日常', duration: '00:28', time: '生成中', status: '生成中', bg: 'bg-gradient-to-br from-amber-300 to-rose-300' },
+    ],
+    useTemplate(t) {
+      this.$refs.topicInput.value = t.topic;
+      this.$refs.topicInput.focus();
+    },
+    async rewriteStoryboard() {
+      const text = this.$refs.topicInput.value.trim();
+      if (text.length < 30) return;
+      this.rewriting = true;
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/storyboard/rewrite`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ raw_text: text, target_words: 200 })
+        });
+        const d = await r.json();
+        if (d.status !== 200) throw new Error(d.message || 'rewrite failed');
+        const out = (d.data && d.data.storyboard) || '';
+        if (!out) throw new Error('empty storyboard');
+        this.$refs.topicInput.value = out;
+        this.scriptCharCount = out.length;
+      } catch (e) {
+        alert('改写失败：' + e.message);
+      } finally {
+        this.rewriting = false;
+      }
+    },
+    openSplitter() {
+      this.splitterOpen = true;
+      this.splitterStep = 'input';
+      this.splitterEpisodes = [];
+      this.splitterResults = [];
+      this.splitterProgress = { i: 0, running: false, msg: '' };
+      if (this.inputMode === 'script' && this.$refs.topicInput.value.trim()) {
+        this.splitterRawText = this.$refs.topicInput.value.trim();
+      }
+    },
+    closeSplitter() {
+      this.splitterOpen = false;
+    },
+    async runSplit() {
+      if (this.splitterRawText.length < 100) return;
+      this.splitting = true;
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/storyboard/split`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            raw_text: this.splitterRawText,
+            episode_count: this.splitterEpisodeCount
+          })
+        });
+        const d = await r.json();
+        if (d.status !== 200) throw new Error(d.message || 'split failed');
+        const eps = (d.data && d.data.episodes) || [];
+        if (!eps.length) throw new Error('AI 返回空');
+        this.splitterEpisodes = eps;
+        this.splitterStep = 'review';
+      } catch (e) {
+        alert('切段失败：' + e.message);
+      } finally {
+        this.splitting = false;
+      }
+    },
+    async generateAllEpisodes() {
+      if (!this.splitterEpisodes.length) return;
+      this.splitterResults = [];
+      this.splitterProgress = { i: 0, running: true, msg: '准备中...' };
+      for (let i = 0; i < this.splitterEpisodes.length; i++) {
+        const script = this.splitterEpisodes[i].trim();
+        if (!script) continue;
+        this.splitterProgress = { i, running: true, msg: `第 ${i+1} 集提交任务...` };
+        let taskId;
+        try {
+          const resp = await fetch(`${this.apiBase}/api/v1/videos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer splitter' },
+            body: JSON.stringify({
+              video_subject: `第${i+1}集`,
+              video_script: script,
+              video_aspect: this.aspect,
+              voice_name: this.voice,
+              video_source: 'pexels',
+              match_materials_to_script: true,
+              bgm_type: 'none',
+              video_clip_duration: 3
+            })
+          });
+          const d = await resp.json();
+          if (d.status !== 200) throw new Error(d.message);
+          taskId = d.data.task_id;
+        } catch (e) {
+          alert(`第 ${i+1} 集提交失败：` + e.message);
+          continue;
+        }
+        // 轮询单集
+        const url = await this._pollTask(taskId, (p, msg) => {
+          this.splitterProgress = { i, running: true, msg: `第 ${i+1} 集 · ${p}% · ${msg}` };
+        });
+        if (url) {
+          this.splitterResults.push({ url, taskId });
+        }
+        this.splitterProgress = { i: i + 1, running: true, msg: `第 ${i+1} 集完成 ✓` };
+      }
+      this.splitterProgress = { i: this.splitterEpisodes.length, running: false, msg: '全部完成 🎉' };
+      this.splitterStep = 'done';
+    },
+    async _pollTask(taskId, onProgress) {
+      return new Promise((resolve) => {
+        const poll = async () => {
+          try {
+            const r = await fetch(`${this.apiBase}/api/v1/tasks/${taskId}`);
+            const d = await r.json();
+            const t = d.data || {};
+            if (t.state === -1) { onProgress(0, '失败'); resolve(null); return; }
+            const p = t.progress || 0;
+            const phase = p < 10 ? '生成文案' : p < 40 ? '下载素材' : p < 70 ? '配音字幕' : '剪辑合成';
+            onProgress(p, phase);
+            if (t.state === 1 && t.videos && t.videos.length) {
+              const rel = t.videos[0];
+              resolve(rel.startsWith('http') ? rel : this.apiBase + rel);
+              return;
+            }
+            setTimeout(poll, 2500);
+          } catch (e) { setTimeout(poll, 3000); }
+        };
+        setTimeout(poll, 1500);
+      });
+    },
+    async openStoryboard(taskIds) {
+      if (!taskIds || !taskIds.length) return;
+      this.boardTaskIds = taskIds.filter(Boolean);
+      this.boardTabIndex = 0;
+      this.boardOpen = true;
+      await this.loadBoardTab();
+      await this.loadBgmLibrary();
+    },
+    async loadBgmLibrary() {
+      if (this.bgmTracks.length) return;
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/storyboard/bgm-library`);
+        const d = await r.json();
+        if (d.status === 200) {
+          this.bgmTracks = ((d.data && d.data.tracks) || []).map(t => ({ ...t, category: t.category || '其他' }));
+        }
+      } catch (e) {}
+    },
+    togglePlayTrack(t) {
+      let audio = document.getElementById('music-player');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'music-player';
+        audio.loop = true;
+        document.body.appendChild(audio);
+      }
+      if (this.musicCurrentTrack && this.musicCurrentTrack.id === t.id && this.musicPlaying) {
+        audio.pause();
+        this.musicPlaying = false;
+        return;
+      }
+      audio.src = `${this.apiBase}${t.url}`;
+      audio.play().then(() => {
+        this.musicCurrentTrack = t;
+        this.musicPlaying = true;
+      }).catch(() => {
+        alert('试听失败：' + t.name);
+      });
+    },
+    toggleFavorite(id) {
+      const i = this.musicFavorites.indexOf(id);
+      if (i >= 0) this.musicFavorites.splice(i, 1);
+      else this.musicFavorites.push(id);
+    },
+    useAsDefaultBgm(t) {
+      this.bgmSelection = t.id;
+      // 同步画板的 BGM 选择
+      if (window.showToast) window.showToast(`已将 ${t.name} 设为默认 BGM，下次生成时生效`);
+    },
+    previewBgm() {
+      let audio = document.getElementById('bgm-preview');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'bgm-preview';
+        audio.loop = true;
+        document.body.appendChild(audio);
+      }
+      if (this.bgmPlaying) {
+        audio.pause();
+        this.bgmPlaying = false;
+        return;
+      }
+      if (this.bgmSelection === 'none' || this.bgmSelection === 'random') return;
+      audio.src = `${this.apiBase}/songs/${this.bgmSelection}`;
+      audio.play().then(() => this.bgmPlaying = true).catch(() => {});
+    },
+    downloadSrt() {
+      const tid = this.currentBoardTaskId();
+      if (!tid) return;
+      window.open(`${this.apiBase}/api/v1/storyboard/${tid}/srt`, '_blank');
+    },
+    async switchBoardTab(i) {
+      this.boardTabIndex = i;
+      await this.loadBoardTab();
+    },
+    currentBoardTaskId() {
+      return this.boardTaskIds[this.boardTabIndex];
+    },
+    boardThumbUrl(i) {
+      const tid = this.currentBoardTaskId();
+      if (!tid) return '';
+      const seg = this.boardSegments[i];
+      if (!seg) return '';
+      const mid = (seg.start + seg.end) / 2;
+      return `${this.apiBase}/api/v1/storyboard/${tid}/thumbnail?t=${mid.toFixed(2)}`;
+    },
+    async loadBoardTab() {
+      const tid = this.currentBoardTaskId();
+      if (!tid) return;
+      this.boardLoading = true;
+      this.boardError = '';
+      this.boardSegments = [];
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/storyboard/${tid}/segments`);
+        const d = await r.json();
+        if (d.status !== 200) throw new Error(d.message || 'load failed');
+        const data = d.data || {};
+        this.boardSegments = (data.segments || []).map(s => ({ ...s }));
+        this.boardMeta = {
+          audio_duration: data.audio_duration,
+          script: data.script,
+          search_terms: data.search_terms,
+          videos: data.videos || []
+        };
+        // 自动同步对比模式（如果开了对比）
+        if (this.boardCompareMode && this.boardCompareData[this.boardTabIndex]) {
+          this.boardCompareData[this.boardTabIndex].segments = this.boardSegments;
+          this.boardCompareData[this.boardTabIndex].meta = this.boardMeta;
+          this.boardCompareData[this.boardTabIndex].loading = false;
+        }
+      } catch (e) {
+        this.boardError = '加载失败：' + e.message;
+      } finally {
+        this.boardLoading = false;
+      }
+    },
+    async toggleBoardCompare() {
+      if (this.boardCompareMode) {
+        // turn off → back to single tab
+        this.boardCompareMode = false;
+        this.boardCompareData = [];
+        await this.loadBoardTab();
+        return;
+      }
+      if (this.boardTaskIds.length < 2) {
+        alert('需要打开 2 个以上 task 才能使用对比模式');
+        return;
+      }
+      if (this.boardTaskIds.length > 4) {
+        alert('对比模式最多支持 4 个 task，已截取前 4 个');
+        this.boardTaskIds = this.boardTaskIds.slice(0, 4);
+      }
+      this.boardCompareMode = true;
+      this.boardCompareData = this.boardTaskIds.map(tid => ({
+        taskId: tid, segments: [], meta: {}, loading: true, error: ''
+      }));
+      // parallel fetch all
+      await Promise.all(this.boardTaskIds.map(async (tid, idx) => {
+        try {
+          const r = await fetch(`${this.apiBase}/api/v1/storyboard/${tid}/segments`);
+          const d = await r.json();
+          if (d.status !== 200) throw new Error(d.message || 'load failed');
+          const data = d.data || {};
+          this.boardCompareData[idx] = {
+            taskId: tid,
+            segments: (data.segments || []).map(s => ({ ...s })),
+            meta: {
+              audio_duration: data.audio_duration,
+              script: data.script,
+              search_terms: data.search_terms,
+              videos: data.videos || []
+            },
+            loading: false, error: ''
+          };
+        } catch (e) {
+          this.boardCompareData[idx] = {
+            taskId: tid, segments: [], meta: {}, loading: false, error: e.message
+          };
+        }
+      }));
+    },
+    compareThumbUrl(item, i) {
+      const seg = item.segments[i];
+      if (!seg) return '';
+      const mid = (seg.start + seg.end) / 2;
+      return `${this.apiBase}/api/v1/storyboard/${item.taskId}/thumbnail?t=${mid.toFixed(2)}`;
+    },
+    previewSegment(seg) {
+      const i = this.boardSegments.indexOf(seg);
+      this.previewIndex = i;
+      this.previewSeg = { ...seg };
+      this.previewOpen = true;
+      const tid = this.currentBoardTaskId();
+      const v = this.boardMeta.videos && this.boardMeta.videos[0];
+      if (!v) return;
+      const url = v.startsWith('http') ? v : this.apiBase + v;
+      this.$nextTick(() => {
+        const video = this.$refs.previewVideo;
+        video.src = url;
+        video.currentTime = seg.start;
+        video.play().catch(() => {});
+      });
+    },
+    onPreviewTime() {
+      const video = this.$refs.previewVideo;
+      if (!video) return;
+      if (video.currentTime >= this.previewSeg.end) {
+        video.currentTime = this.previewSeg.start;  // loop within segment
+      }
+    },
+    stopPreview() {
+      const video = this.$refs.previewVideo;
+      if (video) { video.pause(); video.src = ''; }
+      this.previewOpen = false;
+    },
+    previewFullVideo() {
+      const v = this.boardMeta.videos && this.boardMeta.videos[0];
+      if (!v) return;
+      const url = v.startsWith('http') ? v : this.apiBase + v;
+      window.open(url, '_blank');
+    },
+    async openSwap(segIndex) {
+      this.swapIndex = segIndex;
+      const seg = this.boardSegments[segIndex];
+      const term = (seg && seg.term) || '';
+      this.swapSearchTerm = term;
+      // 如果后端没给 term（local 模式 / LLM 失败），给一个可编辑的默认英文词
+      // 用户可以立即看到候选，也能改成更贴切的描述
+      this.swapSearchInput = term || 'cinematic b-roll';
+      this.swapOpen = true;
+      await this.rerunSwapSearch();
+    },
+    async rerunSwapSearch() {
+      const term = (this.swapSearchInput || '').trim();
+      if (!term) return;
+      this.swapLoading = true;
+      this.swapCandidates = [];
+      this.swapSearchTerm = term;
+      // 收集已经被其他分镜选过的素材 URL，让后端从候选里过滤掉，避免一段素材被多次复用
+      const used = this.boardSegments
+        .map((s, i) => i !== this.swapIndex ? (s.material_url || '') : '')
+        .filter(Boolean);
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/storyboard/search-materials`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            search_term: term,
+            video_aspect: this.aspect,
+            amount: 12,
+            exclude_urls: used,
+          })
+        });
+        const d = await r.json();
+        if (d.status !== 200) throw new Error(d.message);
+        this.swapCandidates = (d.data && d.data.candidates) || [];
+      } catch (e) {
+        alert('搜索失败：' + e.message);
+      } finally {
+        this.swapLoading = false;
+      }
+    },
+    applySwap(url) {
+      if (!this.boardSegments[this.swapIndex]) return;
+      this.boardSegments[this.swapIndex].material_url = url;
+      this.swapOpen = false;
+    },
+    get filteredTemplates() {
+      // 把用户自定义模板合并进列表（统一渲染），标记 user_custom 字段方便区分
+      const all = [...this.templates, ...this.userTemplates.map(t => ({ ...t, user_custom: true }))];
+      let filtered;
+      if (this.templateFilter === '全部') filtered = all;
+      else if (this.templateFilter === '我的') filtered = all.filter(t => t.user_custom);
+      else filtered = all.filter(t => t.category === this.templateFilter);
+      const q = (this.templateSearch || '').trim().toLowerCase();
+      if (q) {
+        filtered = filtered.filter(t =>
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.description || '').toLowerCase().includes(q) ||
+          (t.topic || '').toLowerCase().includes(q) ||
+          (t.tags || []).some(tag => (tag || '').toLowerCase().includes(q))
+        );
+      }
+      return filtered;
+    },
+    previewTemplate(t) {
+      this.templatePreviewObj = t;
+      this.templatePreviewOpen = true;
+    },
+    saveCurrentAsTemplate() {
+      const script = (this.topic || '').trim();
+      if (!script || script.length < 10) {
+        alert('请先在「创作中心」输入脚本，再来保存为模板');
+        this.currentView = 'create';
+        return;
+      }
+      const name = prompt('给模板起个名字（≤20字）：', '我的模板 ' + (this.userTemplates.length + 1));
+      if (!name || !name.trim()) return;
+      const cat = prompt('分类（如 美食/旅行/科技/我的 等）：', '我的') || '我的';
+      const tpl = {
+        id: 'user-' + Date.now(),
+        category: cat.trim() || '我的',
+        emoji: '⭐',
+        gradient: 'bg-gradient-to-br from-emerald-400 to-teal-500',
+        title: name.trim().slice(0, 20),
+        duration: 30,
+        description: script.slice(0, 50) + '...',
+        tags: ['自定义'],
+        script: script,
+        aspect: this.aspect,
+        voice: this.voice,
+        preset: this.subtitlePreset,
+      };
+      this.userTemplates.unshift(tpl);
+      localStorage.setItem('mpt_user_templates', JSON.stringify(this.userTemplates));
+      this.templateFilter = '我的';
+      if (window.showToast) window.showToast(`✓ 已保存模板「${tpl.title}」`);
+    },
+    deleteUserTemplate(id) {
+      if (!confirm('删除这个自定义模板？')) return;
+      this.userTemplates = this.userTemplates.filter(t => t.id !== id);
+      localStorage.setItem('mpt_user_templates', JSON.stringify(this.userTemplates));
+    },
+    applyTemplate(t) {
+      this.inputMode = 'script';
+      this.topic = t.script;
+      this.aspect = t.aspect;
+      this.voice = t.voice;
+      this.subtitlePreset = t.preset || 'minimal';
+      this.appliedTemplate = t;
+      this.currentView = 'create';
+      this.$nextTick(() => {
+        lucide.createIcons();
+        if (window.showToast) window.showToast(`已应用模板「${t.title}」，点击「立即生成」即可`);
+      });
+    },
+    async ensureUserId() {
+      if (this.userId) return this.userId;
+      const stored = localStorage.getItem('mpt_user_id');
+      if (stored) { this.userId = stored; return stored; }
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/billing/user`, { method: 'POST' });
+        const d = await r.json();
+        if (d.status === 200 && d.data && d.data.user_id) {
+          this.userId = d.data.user_id;
+          localStorage.setItem('mpt_user_id', this.userId);
+          return this.userId;
+        }
+      } catch (e) { console.error('ensureUserId failed', e); }
+      return '';
+    },
+    async selectPlan(plan) {
+      if (plan.id === 'free') {
+        alert('您当前已是免费版用户');
+        return;
+      }
+      if (this.billingLoading) return;
+      this.billingLoading = true;
+      try {
+        const userId = await this.ensureUserId();
+        if (!userId) {
+          alert('无法获取用户身份，请刷新页面重试');
+          return;
+        }
+        const planKey = this.billingCycle === 'yearly' ? `${plan.id}_yearly` : `${plan.id}_monthly`;
+        const successUrl = window.location.origin + window.location.pathname + '?upgraded=1';
+        const r = await fetch(`${this.apiBase}/api/v1/billing/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: userId, plan: planKey, success_url: successUrl }),
+        });
+        const d = await r.json();
+        if (r.status === 200 && d.data && d.data.checkout_url) {
+          window.location.href = d.data.checkout_url;
+          return;
+        }
+        if (r.status === 503) {
+          alert('支付尚未接入：需要先在 Paddle 创建商品并把 price_id 填进后端 PLAN_PRICES。\n详见 docs/PADDLE_SETUP.md');
+          return;
+        }
+        const msg = (d && d.message) || '跳转支付失败';
+        alert(`支付出错：${msg}`);
+      } catch (e) {
+        console.error('checkout failed', e);
+        alert('网络异常，请稍后再试');
+      } finally {
+        this.billingLoading = false;
+      }
+    },
+    async loadHistory() {
+      this.historyLoading = true;
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/storyboard/history?limit=50`);
+        const d = await r.json();
+        if (d.status === 200) this.historyItems = (d.data && d.data.items) || [];
+      } catch (e) {
+        console.error('loadHistory failed', e);
+      } finally {
+        this.historyLoading = false;
+      }
+    },
+    get filteredHistory() {
+      let list = [...this.historyItems];
+      const q = (this.videoSearch || '').trim().toLowerCase();
+      if (q) {
+        list = list.filter(it =>
+          (it.subject || '').toLowerCase().includes(q) ||
+          (it.script || '').toLowerCase().includes(q)
+        );
+      }
+      if (this.videoFilter === 'fav') {
+        list = list.filter(it => this.videoFavorites.includes(it.task_id));
+      } else if (this.videoFilter === 'week') {
+        const cutoff = Date.now() / 1000 - 7 * 86400;
+        list = list.filter(it => (it.created_at || 0) >= cutoff);
+      } else if (this.videoFilter === 'month') {
+        const cutoff = Date.now() / 1000 - 30 * 86400;
+        list = list.filter(it => (it.created_at || 0) >= cutoff);
+      }
+      const sorters = {
+        recent: (a, b) => (b.created_at || 0) - (a.created_at || 0),
+        oldest: (a, b) => (a.created_at || 0) - (b.created_at || 0),
+        longest: (a, b) => (b.audio_duration || 0) - (a.audio_duration || 0),
+        shortest: (a, b) => (a.audio_duration || 0) - (b.audio_duration || 0),
+      };
+      list.sort(sorters[this.videoSort] || sorters.recent);
+      return list;
+    },
+    toggleVideoFavorite(taskId) {
+      const i = this.videoFavorites.indexOf(taskId);
+      if (i >= 0) this.videoFavorites.splice(i, 1);
+      else this.videoFavorites.push(taskId);
+      localStorage.setItem('mpt_video_favs', JSON.stringify(this.videoFavorites));
+    },
+    playVideo(item) {
+      this.videoUrl = this.apiBase + item.video_url;
+      this.videoFilename = item.subject.slice(0, 20) + '.mp4';
+      this.currentTaskId = item.task_id;
+      this.resultOpen = true;
+    },
+    async quickRegenerate(item) {
+      // Pull the original script/subject from the existing task, then submit a new task
+      // with the same params + current prefs (voice/aspect/subtitle).  Returns to create view.
+      if (this.regeneratingIds.includes(item.task_id)) return;
+      this.regeneratingIds.push(item.task_id);
+      const subject = item.subject || '新视频';
+      const scriptText = item.script || '';
+      const release = () => {
+        const i = this.regeneratingIds.indexOf(item.task_id);
+        if (i >= 0) this.regeneratingIds.splice(i, 1);
+      };
+      try {
+        const body = {
+          video_subject: subject.slice(0, 40),
+          video_script: scriptText || subject,
+          video_aspect: this.userPrefs.aspect || this.aspect || '16:9',
+          voice_name: this.userPrefs.voice || this.voice || 'zh-CN-XiaoxiaoNeural',
+          video_source: 'pexels',
+          match_materials_to_script: true,
+          bgm_type: this.userPrefs.bgm_type || (this.bgmSelection && this.bgmSelection !== 'none' && this.bgmSelection !== 'random' ? 'random' : 'none'),
+          video_clip_duration: 3
+        };
+        if (this.userPrefs.subtitle_preset) {
+          body.subtitle_style = (this.subtitlePresets.find(p => p.id === this.userPrefs.subtitle_preset) || {}).style;
+        }
+        const resp = await fetch(`${this.apiBase}/api/v1/videos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer demo-user' },
+          body: JSON.stringify(body)
+        });
+        const d = await resp.json();
+        if (d.status !== 200) throw new Error(d.message || 'create failed');
+        const newTaskId = d.data && d.data.task_id;
+        if (!newTaskId) throw new Error('no task id');
+        // 把 script/subject 同步到创作中心，方便用户接着微调
+        this.inputMode = 'script';
+        this.topic = scriptText || subject;
+        this.currentView = 'create';
+        if (window.showToast) {
+          window.showToast(`已基于「${subject.slice(0,12)}」创建新任务，正在生成…`);
+        }
+        // 轮询进度
+        this.generating = true;
+        this.currentTaskId = newTaskId;
+        this.steps.forEach(s => s.status = 'pending');
+        this.currentStep = '重生成提交中...';
+        const startTime = Date.now();
+        const poll = async () => {
+          try {
+            const r = await fetch(`${this.apiBase}/api/v1/tasks/${newTaskId}`);
+            const t = (await r.json()).data || {};
+            this.genDuration = Math.round((Date.now() - startTime) / 1000);
+            if (t.state === -1) {
+              this.generating = false;
+              this.currentStep = '❌ 重生成失败';
+              release();
+              return;
+            }
+            const p = t.progress || 0;
+            const stepIdx = p < 10 ? 0 : p < 40 ? 1 : p < 70 ? 2 : 3;
+            for (let i = 0; i < this.steps.length; i++) {
+              this.steps[i].status = i < stepIdx ? 'done' : (i === stepIdx ? 'active' : 'pending');
+            }
+            this.currentStep = this.steps[stepIdx].name + ` · ${p}%`;
+            if (t.state === 1 && t.videos && t.videos.length) {
+              this.steps.forEach(s => s.status = 'done');
+              this.currentStep = '重生成完成 ✨';
+              const rel = t.videos[0];
+              this.videoUrl = rel.startsWith('http') ? rel : this.apiBase + rel;
+              this.videoFilename = `videoforge-${newTaskId.slice(0,8)}.mp4`;
+              this.generating = false;
+              this.resultOpen = true;
+              release();
+              this.loadHistory();
+              return;
+            }
+            setTimeout(poll, 2500);
+          } catch (e) {
+            setTimeout(poll, 3000);
+          }
+        };
+        setTimeout(poll, 1500);
+      } catch (e) {
+        release();
+        alert('重生成失败：' + e.message);
+      }
+    },
+    formatDate(ts) {
+      if (!ts) return '';
+      const d = new Date(ts * 1000);
+      const now = new Date();
+      const diff = (now - d) / 1000;
+      if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
+      if (diff < 86400) return Math.floor(diff / 3600) + ' 小时前';
+      if (diff < 86400 * 7) return Math.floor(diff / 86400) + ' 天前';
+      return d.toLocaleDateString('zh-CN');
+    },
+    async loadStats() {
+      try {
+        const r = await fetch(`${this.apiBase}/api/v1/storyboard/stats`);
+        const d = await r.json();
+        if (d.status === 200) this.statsData = d.data;
+      } catch (e) {}
+    },
+    loadPrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('mpt_prefs') || 'null');
+        if (saved) Object.assign(this.userPrefs, saved);
+        const tpls = JSON.parse(localStorage.getItem('mpt_user_templates') || '[]');
+        if (Array.isArray(tpls)) this.userTemplates = tpls;
+        const favs = JSON.parse(localStorage.getItem('mpt_music_favs') || '[]');
+        if (Array.isArray(favs)) this.musicFavorites = favs;
+        const tags = JSON.parse(localStorage.getItem('mpt_bgm_tags') || '{}');
+        if (tags && typeof tags === 'object') this.bgmUserTags = tags;
+        const vfavs = JSON.parse(localStorage.getItem('mpt_video_favs') || '[]');
+        if (Array.isArray(vfavs)) this.videoFavorites = vfavs;
+        const uid = localStorage.getItem('mpt_user_id');
+        if (uid) this.userId = uid;
+      } catch (e) {}
+    },
+    get filteredMusic() {
+      // 用户标签覆盖后端默认分类，过滤按"显示后的分类"算
+      const visibleCategory = (t) => this.bgmUserTags[t.id] || t.category || '其他';
+      if (this.musicFilter === '全部') return this.bgmTracks;
+      if (this.musicFilter === '收藏') return this.bgmTracks.filter(t => this.musicFavorites.includes(t.id));
+      return this.bgmTracks.filter(t => visibleCategory(t) === this.musicFilter);
+    },
+    musicCatOf(t) {
+      return this.bgmUserTags[t.id] || t.category || '其他';
+    },
+    setBgmTag(t, cat) {
+      if (!cat || cat === t.category) {
+        // 清掉用户覆盖，回到后端默认
+        delete this.bgmUserTags[t.id];
+      } else {
+        this.bgmUserTags[t.id] = cat;
+      }
+      localStorage.setItem('mpt_bgm_tags', JSON.stringify(this.bgmUserTags));
+      this.editingTagFor = null;
+    },
+    savePrefs() {
+      localStorage.setItem('mpt_prefs', JSON.stringify(this.userPrefs));
+      this.prefsSaved = true;
+      this.prefsSavedMsg = '已保存，下次生成视频时自动套用';
+      setTimeout(() => { this.prefsSaved = false; }, 3000);
+    },
+    resetPrefs() {
+      if (!confirm('重置偏好到默认值？')) return;
+      this.userPrefs = {
+        defaultAspect: '9:16',
+        defaultVoice: 'zh-CN-XiaoxiaoNeural-Female',
+        defaultSubtitle: 'minimal',
+        defaultBgm: 'none',
+      };
+      localStorage.removeItem('mpt_prefs');
+      this.prefsSaved = true;
+      this.prefsSavedMsg = '已重置';
+      setTimeout(() => { this.prefsSaved = false; }, 2000);
+    },
+    clearLocalData() {
+      if (!confirm('清空本地所有缓存？包括自定义模板、收藏、偏好设置。')) return;
+      localStorage.removeItem('mpt_prefs');
+      localStorage.removeItem('mpt_user_templates');
+      localStorage.removeItem('mpt_music_favs');
+      localStorage.removeItem('mpt_bgm_tags');
+      localStorage.removeItem('mpt_video_favs');
+      this.userTemplates = [];
+      this.musicFavorites = [];
+      this.bgmUserTags = {};
+      this.videoFavorites = [];
+      this.userPrefs = { defaultAspect: '9:16', defaultVoice: 'zh-CN-XiaoxiaoNeural-Female', defaultSubtitle: 'minimal', defaultBgm: 'none' };
+      alert('已清空');
+    },
+    exportConfig() {
+      const payload = {
+        _kind: 'mpt-config-backup',
+        _version: 1,
+        _exported_at: new Date().toISOString(),
+        prefs: JSON.parse(localStorage.getItem('mpt_prefs') || 'null'),
+        user_templates: JSON.parse(localStorage.getItem('mpt_user_templates') || '[]'),
+        music_favorites: JSON.parse(localStorage.getItem('mpt_music_favs') || '[]'),
+        bgm_tags: JSON.parse(localStorage.getItem('mpt_bgm_tags') || '{}'),
+        video_favorites: JSON.parse(localStorage.getItem('mpt_video_favs') || '[]'),
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `mpt-config-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.importMessage = '✓ 已导出 ' + a.download;
+      this.importMessageError = false;
+      setTimeout(() => { this.importMessage = ''; }, 3000);
+    },
+    async importConfig(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (data._kind !== 'mpt-config-backup') {
+          throw new Error('文件格式不对：缺少 _kind=mpt-config-backup');
+        }
+        const summary = [];
+        if (data.prefs && typeof data.prefs === 'object') {
+          localStorage.setItem('mpt_prefs', JSON.stringify(data.prefs));
+          this.userPrefs = { ...this.userPrefs, ...data.prefs };
+          this.applyPrefsToForm();
+          summary.push('偏好');
+        }
+        if (Array.isArray(data.user_templates)) {
+          // merge by id, dedupe
+          const existing = JSON.parse(localStorage.getItem('mpt_user_templates') || '[]');
+          const byId = new Map(existing.map(t => [t.id, t]));
+          for (const t of data.user_templates) {
+            if (t && t.id) byId.set(t.id, t);
+          }
+          const merged = Array.from(byId.values());
+          localStorage.setItem('mpt_user_templates', JSON.stringify(merged));
+          this.userTemplates = merged;
+          summary.push(`${data.user_templates.length} 个模板`);
+        }
+        if (Array.isArray(data.music_favorites)) {
+          const existing = JSON.parse(localStorage.getItem('mpt_music_favs') || '[]');
+          const merged = Array.from(new Set([...existing, ...data.music_favorites]));
+          localStorage.setItem('mpt_music_favs', JSON.stringify(merged));
+          this.musicFavorites = merged;
+          summary.push(`${data.music_favorites.length} 个收藏`);
+        }
+        if (data.bgm_tags && typeof data.bgm_tags === 'object') {
+          const existing = JSON.parse(localStorage.getItem('mpt_bgm_tags') || '{}');
+          const merged = { ...existing, ...data.bgm_tags };
+          localStorage.setItem('mpt_bgm_tags', JSON.stringify(merged));
+          this.bgmUserTags = merged;
+          summary.push(`${Object.keys(data.bgm_tags).length} 个 BGM 标签`);
+        }
+        if (Array.isArray(data.video_favorites)) {
+          const existing = JSON.parse(localStorage.getItem('mpt_video_favs') || '[]');
+          const merged = Array.from(new Set([...existing, ...data.video_favorites]));
+          localStorage.setItem('mpt_video_favs', JSON.stringify(merged));
+          this.videoFavorites = merged;
+          summary.push(`${data.video_favorites.length} 个视频收藏`);
+        }
+        this.importMessage = `✓ 导入成功：${summary.join('、') || '空文件'}`;
+        this.importMessageError = false;
+      } catch (e) {
+        this.importMessage = '✗ 导入失败：' + e.message;
+        this.importMessageError = true;
+      }
+      setTimeout(() => { this.importMessage = ''; }, 6000);
+      // reset the file input so the same file can be re-selected later
+      ev.target.value = '';
+    },
+    applyPrefsToForm() {
+      // 把保存的偏好同步到创作表单
+      if (this.userPrefs.defaultAspect) this.aspect = this.userPrefs.defaultAspect;
+      if (this.userPrefs.defaultVoice) this.voice = this.userPrefs.defaultVoice;
+      if (this.userPrefs.defaultSubtitle) this.subtitlePreset = this.userPrefs.defaultSubtitle;
+      if (this.userPrefs.defaultBgm) this.bgmSelection = this.userPrefs.defaultBgm;
+    },
+    deleteSegment(i) {
+      if (!this.boardSegments[i]) return;
+      if (this.boardSegments.length <= 1) {
+        alert('至少保留一个分镜');
+        return;
+      }
+      const txt = (this.boardSegments[i].text || '').slice(0, 30);
+      if (!confirm(`删除分镜 ${i + 1}？\n"${txt}..."`)) return;
+      this.boardSegments.splice(i, 1);
+    },
+    async regenerateFromEdits() {
+      const segs = this.boardSegments;
+      if (!segs.length) return;
+      const newScript = segs.map(s => (s.text || '').trim()).filter(Boolean).join('');
+      if (!newScript) { alert('字幕为空'); return; }
+      const swapped = segs.filter(s => s.material_url).length;
+      const preset = this.subtitlePresets.find(p => p.id === this.subtitlePreset) || this.subtitlePresets[0];
+      if (!confirm(`应用编辑并重生成？\n\n脚本：${newScript.length} 字\n已替换素材的分镜：${swapped} / ${segs.length}\n字幕风格：${preset.label}\n\n未替换的分镜会用原 LLM 搜索词兜底。`)) return;
+
+      this.boardRegenerating = true;
+      try {
+        // 调 remix：编辑后字幕 + 每段素材 URL + 兜底 terms + 字幕样式
+        const resp = await fetch(`${this.apiBase}/api/v1/storyboard/${this.currentBoardTaskId()}/remix`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer storyboard' },
+          body: JSON.stringify({
+            segments: segs.map(s => ({ text: s.text || '', material_url: s.material_url || '' })),
+            video_aspect: this.aspect,
+            voice_name: this.voice,
+            video_clip_duration: 3,
+            fallback_terms: this.boardMeta.search_terms || [],
+            subtitle_style: {
+              font_size: preset.font_size,
+              text_fore_color: preset.text_fore_color,
+              stroke_color: preset.stroke_color,
+              stroke_width: preset.stroke_width,
+              text_background_color: preset.text_background_color,
+              rounded_subtitle_background: preset.rounded_subtitle_background,
+            },
+            bgm_type: this.bgmSelection === 'random' ? 'random' : (this.bgmSelection === 'none' ? 'none' : 'file'),
+            bgm_file: (this.bgmSelection !== 'none' && this.bgmSelection !== 'random') ? this.bgmSelection : '',
+            bgm_volume: 0.2,
+          })
+        });
+        const d = await resp.json();
+        if (d.status !== 200) throw new Error(d.message);
+        const newTaskId = d.data.task_id;
+        const url = await this._pollTask(newTaskId, (p, msg) => {
+          this.boardError = `重生成中 · ${p}% · ${msg}`;
+        });
+        this.boardError = '';
+        if (url) {
+          this.currentTaskId = newTaskId;
+          this.videoUrl = url;
+          this.videoFilename = `storyboard-${newTaskId.slice(0,8)}.mp4`;
+          this.boardOpen = false;
+          this.$nextTick(() => lucide.createIcons());
+        } else {
+          alert('重生成失败，请查看后端日志');
+        }
+      } catch (e) {
+        alert('重生成失败：' + e.message);
+      } finally {
+        this.boardRegenerating = false;
+      }
+    },
+    stepIconClass(i) {
+      const s = this.steps[i].status;
+      if (s === 'done') return 'bg-emerald-500';
+      if (s === 'active') return 'gradient-brand';
+      return 'bg-zinc-100';
+    },
+    pickMaterials() {
+      const shuffled = [...this.localMaterialPool].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, 5).map(f => ({
+        provider: 'local',
+        url: `${this.localMaterialDir}/${f}`
+      }));
+    },
+    async startCreate() {
+      const topic = this.$refs.topicInput.value.trim();
+      if (!topic) { this.$refs.topicInput.focus(); return; }
+
+      this.generating = true;
+      this.videoUrl = '';
+      this.genDuration = 0;
+      this.steps.forEach(s => s.status = 'pending');
+      this.currentStep = '提交任务中...';
+      const startTime = Date.now();
+
+      // 1) Create task
+      let taskId;
+      try {
+        const resp = await fetch(`${this.apiBase}/api/v1/videos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer demo-user' },
+          body: JSON.stringify({
+            video_subject: this.inputMode === 'script' ? topic.slice(0, 20) : topic,
+            video_script: this.inputMode === 'script' ? topic : '',
+            video_aspect: this.aspect,
+            voice_name: this.voice,
+            video_source: 'pexels',
+            match_materials_to_script: true,
+            bgm_type: 'none',
+            video_clip_duration: 3
+          })
+        });
+        const data = await resp.json();
+        if (data.status !== 200) throw new Error(data.message || 'create failed');
+        taskId = data.data.task_id;
+      } catch (e) {
+        this.generating = false;
+        alert('❌ 创建任务失败：' + e.message + '\n\n请确认 FastAPI 后端已启动：cd ~/MoneyPrinterTurbo && uv run python main.py');
+        return;
+      }
+
+      // 2) Poll status
+      const poll = async () => {
+        try {
+          const r = await fetch(`${this.apiBase}/api/v1/tasks/${taskId}`);
+          const d = await r.json();
+          const t = d.data || {};
+          this.genDuration = Math.round((Date.now() - startTime) / 1000);
+
+          if (t.state === -1) {
+            this.generating = false;
+            this.currentStep = '❌ 生成失败';
+            alert('生成失败：' + (t.error || '后端处理出错，请查看 ~/MoneyPrinterTurbo 后端日志'));
+            return;
+          }
+
+          const p = t.progress || 0;
+          // 4 步映射：0~10 step0, 10~40 step1, 40~70 step2, 70~100 step3
+          const stepIdx = p < 10 ? 0 : p < 40 ? 1 : p < 70 ? 2 : 3;
+          for (let i = 0; i < this.steps.length; i++) {
+            if (i < stepIdx) this.steps[i].status = 'done';
+            else if (i === stepIdx) this.steps[i].status = 'active';
+            else this.steps[i].status = 'pending';
+          }
+          this.currentStep = this.steps[stepIdx].name + ` · ${p}%`;
+
+          if (t.state === 1 && t.videos && t.videos.length) {
+            this.steps.forEach(s => s.status = 'done');
+            this.currentStep = '完成 ✨';
+            const rel = t.videos[0];
+            this.videoUrl = rel.startsWith('http') ? rel : this.apiBase + rel;
+            this.videoFilename = `videoforge-${taskId.slice(0,8)}.mp4`;
+            this.currentTaskId = taskId;
+            this.generating = false;
+            const dur = t.audio_duration || 30;
+            const mm = String(Math.floor(dur / 60)).padStart(2, '0');
+            const ss = String(Math.floor(dur % 60)).padStart(2, '0');
+            this.recentTasks.unshift({
+              id: Date.now(),
+              title: topic.slice(0, 20) + (topic.length > 20 ? '...' : ''),
+              template: '✨ 自定义',
+              duration: `${mm}:${ss}`,
+              time: '刚刚',
+              status: '已完成',
+              bg: 'bg-gradient-to-br from-violet-300 to-fuchsia-300'
+            });
+            this.$nextTick(() => lucide.createIcons());
+            return;
+          }
+          setTimeout(poll, 2000);
+        } catch (e) {
+          this.generating = false;
+          alert('查询任务失败：' + e.message);
+        }
+      };
+      setTimeout(poll, 1500);
+    }
+  };
+}
+window.addEventListener('load', () => lucide.createIcons());
+document.addEventListener('alpine:initialized', () => lucide.createIcons());
+</script>
+</body>
+</html>

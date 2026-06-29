@@ -1,6 +1,7 @@
 import os
 import random
 import threading
+import time
 from typing import List
 from urllib.parse import urlencode
 
@@ -262,17 +263,51 @@ def save_video(video_url: str, save_dir: str = "") -> str:
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
     }
 
-    # if video does not exist, download it
-    with open(video_path, "wb") as f:
-        f.write(
-            requests.get(
+    # Pexels/Pixabay 个别 CDN 文件会让 requests 无限挂起（连接打开但数据
+    # 极慢），timeout=(60, 240) 只约束 socket 层两次 read 之间的间隔，挡不住
+    # 慢速吐字节。这里加一个总 deadline + 分块流式读，超过硬上限直接 fail。
+    # 重试 2 次仍失败就放弃这一条，让上层去拿下一个候选素材。
+    download_ok = False
+    last_error = None
+    for attempt in range(3):
+        try:
+            deadline = time.monotonic() + 90  # 单次下载硬上限 90 秒
+            with requests.get(
                 video_url,
                 headers=headers,
                 proxies=config.proxy,
                 verify=_get_tls_verify(),
-                timeout=(60, 240),
-            ).content
+                timeout=(15, 30),
+                stream=True,
+            ) as r:
+                r.raise_for_status()
+                with open(video_path, "wb") as f:
+                    for chunk in r.iter_content(chunk_size=64 * 1024):
+                        if time.monotonic() > deadline:
+                            raise TimeoutError(
+                                f"download exceeded 90s deadline: {video_url}"
+                            )
+                        if chunk:
+                            f.write(chunk)
+            download_ok = True
+            break
+        except Exception as e:
+            last_error = e
+            logger.warning(
+                f"download attempt {attempt + 1}/3 failed for {video_url}: {type(e).__name__}: {e}"
+            )
+            try:
+                if os.path.exists(video_path):
+                    os.remove(video_path)
+            except Exception:
+                pass
+            time.sleep(1)
+
+    if not download_ok:
+        logger.error(
+            f"give up downloading after 3 retries: {video_url}, last_error: {last_error}"
         )
+        return ""
 
     if os.path.exists(video_path) and os.path.getsize(video_path) > 0:
         clip = None

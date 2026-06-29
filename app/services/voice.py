@@ -26,7 +26,7 @@ from openai import OpenAI
 from app.config import config
 from app.utils import utils
 
-_DEFAULT_EDGE_TTS_TIMEOUT_SECONDS = 30.0
+_DEFAULT_EDGE_TTS_TIMEOUT_SECONDS = 60.0
 _MIMO_DEFAULT_BASE_URL = "https://api.xiaomimimo.com/v1"
 _MIMO_DEFAULT_TTS_MODEL = "mimo-v2.5-tts"
 NO_VOICE_NAME = "no-voice"
@@ -721,6 +721,11 @@ def azure_tts_v1(
                         "failed to remove empty tts file: "
                         f"{voice_file}, error: {str(remove_error)}"
                     )
+            # 指数退避：3 次重试之间分别等 2s / 4s，避开限流或代理瞬时抖动
+            if i < 2:
+                backoff = 2 ** (i + 1)
+                logger.info(f"retry in {backoff}s...")
+                time.sleep(backoff)
     return None
 
 

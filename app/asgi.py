@@ -68,8 +68,20 @@ app.mount(
     "/tasks", StaticFiles(directory=task_dir, html=True, follow_symlink=True), name=""
 )
 
+song_dir = utils.song_dir()
+app.mount(
+    "/songs", StaticFiles(directory=song_dir), name="songs"
+)
+
 public_dir = utils.public_dir()
-app.mount("/", StaticFiles(directory=public_dir, html=True), name="")
+app.mount(
+    "/legacy", StaticFiles(directory=public_dir, html=True), name="legacy"
+)
+
+saas_web_dir = os.path.join(utils.root_dir(), "web")
+app.mount(
+    "/", StaticFiles(directory=saas_web_dir, html=True), name="saas"
+)
 
 
 @app.on_event("shutdown")

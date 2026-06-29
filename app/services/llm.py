@@ -754,22 +754,26 @@ def generate_terms(
 ) -> List[str]:
     if match_script_order:
         goal = (
-            f"Generate {amount} chronological stock-video search terms that follow "
-            "the order of topics in the video script."
+            f"Generate exactly {amount} chronological stock-footage search queries. "
+            "Each query must describe the CONCRETE VISUAL SCENE that should appear on "
+            "screen during that part of the script — specific objects, actions, "
+            "settings, or people that a videographer could actually film. "
+            "Think: 'what shot do I want to see while this sentence is spoken?'"
         )
         ordering_rule = (
-            "6. keep the terms in the same order as the script narration; "
-            "earlier terms must describe earlier visual moments."
+            "6. keep the queries in the same order as the script narration; "
+            "earlier queries must describe earlier visual moments; "
+            "divide the script into roughly equal time slices and emit one query per slice."
         )
         # 有序关键词模式下，示例数量要和 amount 保持一致，避免模型被固定
         # 的 4 个示例误导，导致长文案只返回少量关键词，影响素材覆盖度。
         example_terms = [
-            "opening visual topic",
+            "close-up hands typing on laptop keyboard",
             *[
-                f"script visual topic {index}"
+                f"concrete filmable scene {index} matching script beat {index}"
                 for index in range(2, max(amount, 1))
             ],
-            "final visual topic",
+            "wide shot person working calmly at tidy desk",
         ]
         output_example = json.dumps(example_terms[:amount], ensure_ascii=False)
     else:
@@ -784,17 +788,20 @@ def generate_terms(
         )
 
     prompt = f"""
-# Role: Video Search Terms Generator
+# Role: Cinematographer & Stock Footage Director
+
+You think like a film cinematographer planning shots for a movie. Every search query should read like a shot list entry a director would write before the shoot.
 
 ## Goals:
 {goal}
 
-## Constrains:
+## Shot Design Rules:
 1. the search terms are to be returned as a json-array of strings.
-2. each search term should consist of 1-3 words, always add the main subject of the video.
-3. you must only return the json-array of strings. you must not return anything else. you must not return the script.
-4. the search terms must be related to the subject of the video.
-5. reply with english search terms only.
+2. each search term must be a CONCRETE visual scene description — real-world objects, actions, people, or settings that can be filmed or photographed. Examples of GOOD queries: "extreme close-up hands typing on mechanical keyboard", "overhead shot smartphone face-down on wooden desk", "macro shot tomato timer counting down", "tracking shot person writing checklist on notebook". Examples of BAD queries (forbidden): "productivity", "habits", "success", "lifestyle", "coding habits" — these are abstract and return random footage.
+3. PREFER film-shot vocabulary when describing scenes. Use cinematography terms: shot size (extreme close-up / close-up / medium shot / wide shot / establishing shot / overhead / aerial), camera movement (static / tracking / dolly / handheld / pan / tilt), and mood/lighting cues (golden hour / blue hour / low-key / high-key / silhouette / backlit / neon / candle-lit / overcast). These modifiers help stock-footage search engines return cinematic clips.
+4. prefer specific nouns + action verbs + setting details over generic descriptors; aim for what a camera can capture in a single shot.
+5. you must only return the json-array of strings. you must not return anything else. you must not return the script.
+6. reply with english search terms only.
 {ordering_rule}
 
 ## Output Example:
@@ -1115,6 +1122,101 @@ def generate_social_metadata(
 
     logger.warning("falling back to heuristic social metadata")
     return _fallback_social_metadata(video_subject, video_script, platform)
+
+
+def rewrite_to_storyboard(raw_text: str, target_words: int = 200) -> str:
+    """
+    把长文（小说片段、散文、口播稿）改写成短视频分镜脚本。
+
+    输出特征：
+    - 字数控制在 target_words 上下（默认 200，对应约 30-45 秒 TTS）
+    - 每个句子描述一个可拍摄的具体画面（物体/动作/场景/光影）
+    - 把内心独白、抽象情感翻译成可视化的动作或场景
+    - 保留原文叙事节奏和情绪，但允许删减与重组
+    """
+    if not raw_text or not raw_text.strip():
+        return ""
+
+    prompt = f"""
+# Role: Short-video Storyboard Writer
+
+You rewrite long-form text (novel excerpts, essays, monologues) into a short-video storyboard script that can be read aloud in about {target_words // 5} seconds.
+
+## Rules:
+1. Output ONLY the rewritten Chinese script. No preamble, no explanation, no markdown headings.
+2. Total length must be {target_words}±30 Chinese characters.
+3. Each sentence (separated by 。！？) must describe a CONCRETE FILMABLE SCENE — visible objects, actions, settings, weather, lighting, or character gestures. The videographer will read each sentence and know exactly what shot to find.
+4. Translate internal monologue and abstract emotions into visible action or setting. Example: "她很孤独" → "她独自坐在空荡的咖啡馆角落，窗外的雨水沿着玻璃缓缓滑落。"
+5. Preserve the original narrative arc, tone, and emotional weight. Don't invent new plot. Cut secondary detail ruthlessly to fit the length.
+6. Use cinematic vocabulary in Chinese (光线 / 阴影 / 雨水 / 烟尘 / 特写 / 远景 / 逆光 / 暖黄) so the next-stage LLM can translate them into English shot queries.
+7. Do not include any "shot 1 / scene 1" labels — write flowing prose that reads naturally when narrated.
+
+## Source Text:
+{raw_text}
+
+## Storyboard Rewrite (Chinese, ~{target_words} 字):
+""".strip()
+
+    response = _generate_response(prompt)
+    if isinstance(response, str) and response.startswith("Error:"):
+        logger.error(f"failed to rewrite storyboard: {response}")
+        return ""
+    return response.strip()
+
+
+def split_into_episodes(raw_text: str, episode_count: int = 5) -> list:
+    """
+    把长文切成 N 集，每集独立可生成一个短视频。
+
+    返回 list[str]，长度尽量等于 episode_count。每集字数控制在 150-250。
+    """
+    if not raw_text or not raw_text.strip():
+        return []
+    episode_count = max(2, min(episode_count, 10))
+
+    prompt = f"""
+# Role: Short-video Series Splitter
+
+You split a long text into {episode_count} episodes for a short-video series. Each episode becomes a standalone 20-40 second video.
+
+## Rules:
+1. Output STRICTLY a JSON array of {episode_count} strings. No prose, no markdown, no commentary. Example format: ["第1集内容...", "第2集内容...", ...]
+2. Each episode must be a COMPLETE storyboard script of 150-250 Chinese characters — every sentence a concrete filmable scene (visible objects/actions/settings/lighting), never abstract emotions.
+3. Each episode must be self-contained — opening hook + middle development + ending (cliffhanger for middle episodes, resolution for the last).
+4. Distribute the source material evenly across episodes. Preserve plot order. Don't repeat content.
+5. Translate internal monologue into visible action (see example below).
+6. Keep Chinese only. No "Episode N:" labels inside the strings.
+
+INTERNAL → VISUAL example: "她想起了童年" becomes "她翻开泛黄的相册，指尖停在一张童年照片上，照片里的小女孩在夏日的麦田里奔跑。"
+
+## Source Text:
+{raw_text}
+
+## Output (JSON array of {episode_count} Chinese episode scripts):
+""".strip()
+
+    response = _generate_response(prompt)
+    if isinstance(response, str) and response.startswith("Error:"):
+        logger.error(f"failed to split episodes: {response}")
+        return []
+
+    try:
+        episodes = json.loads(_strip_code_fence(response))
+        if isinstance(episodes, list) and all(isinstance(e, str) for e in episodes):
+            return [e.strip() for e in episodes if e.strip()]
+    except Exception as e:
+        logger.error(f"failed to parse episode split response: {e}")
+
+    # 最后兜底：正则提取
+    match = re.search(r"\[.*\]", response, re.DOTALL)
+    if match:
+        try:
+            episodes = json.loads(match.group())
+            if isinstance(episodes, list):
+                return [e.strip() for e in episodes if isinstance(e, str) and e.strip()]
+        except Exception:
+            pass
+    return []
 
 
 if __name__ == "__main__":

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>登录 · 视频工厂 PRO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lucide-static@latest/font/lucide.css" />
+<style>
+  body { font-family: 'Noto Sans SC', system-ui, sans-serif; }
+  .brand-gradient { background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); }
+  .text-gradient { background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bg-grid {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .bg-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body class="min-h-screen bg-slate-950 text-white flex">
+
+  <!-- Left brand panel -->
+  <div class="hidden lg:flex lg:w-1/2 relative brand-gradient overflow-hidden">
+    <div class="bg-grid absolute inset-0"></div>
+    <div class="bg-blur bg-fuchsia-400" style="top:-100px;left:-100px;width:400px;height:400px;"></div>
+    <div class="bg-blur bg-violet-500" style="bottom:-150px;right:-100px;width:500px;height:500px;"></div>
+
+    <div class="relative z-10 flex flex-col justify-between p-12 w-full">
+      <!-- Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center">
+          <i class="icon-movie text-2xl"></i>
+        </div>
+        <span class="text-xl font-bold">视频工厂 PRO</span>
+      </div>
+
+      <!-- Hero text -->
+      <div class="space-y-6">
+        <h1 class="text-5xl font-black leading-tight">
+          一句话<br/>
+          生成爆款短视频
+        </h1>
+        <p class="text-lg text-white/80 leading-relaxed max-w-md">
+          AI 自动写文案、配音、配字幕、剪素材。零剪辑基础也能在 60 秒做出可发布的高清短视频。
+        </p>
+
+        <!-- Feature bullets -->
+        <div class="space-y-3 pt-4">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
+              <i class="icon-sparkles text-sm"></i>
+            </div>
+            <span class="text-white/90">内置 GPT / 通义千问 / DeepSeek 多种大模型</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
+              <i class="icon-image text-sm"></i>
+            </div>
+            <span class="text-white/90">百万高清素材库 + 智能匹配</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
+              <i class="icon-mic text-sm"></i>
+            </div>
+            <span class="text-white/90">50+ 真人配音音色 · 中英双语</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
+              <i class="icon-rocket text-sm"></i>
+            </div>
+            <span class="text-white/90">一键发布到抖音 / 视频号 / 小红书 / B 站</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats footer -->
+      <div class="flex items-center gap-8 text-sm">
+        <div>
+          <div class="text-2xl font-bold">12 万+</div>
+          <div class="text-white/60">创作者在用</div>
+        </div>
+        <div>
+          <div class="text-2xl font-bold">380 万+</div>
+          <div class="text-white/60">视频已生成</div>
+        </div>
+        <div>
+          <div class="text-2xl font-bold">4.9 ★</div>
+          <div class="text-white/60">用户评分</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right login panel -->
+  <div class="flex-1 flex items-center justify-center p-6 lg:p-12 relative">
+    <!-- mobile logo -->
+    <div class="lg:hidden absolute top-6 left-6 flex items-center gap-2">
+      <div class="w-9 h-9 rounded-lg brand-gradient flex items-center justify-center">
+        <i class="icon-movie text-white"></i>
+      </div>
+      <span class="text-lg font-bold text-slate-900 dark:text-white">视频工厂 PRO</span>
+    </div>
+
+    <div class="w-full max-w-md"
+         x-data="{ tab: 'login', loading: false, email: '', password: '' }">
+
+      <!-- Tabs -->
+      <div class="flex gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl mb-8">
+        <button @click="tab='login'"
+                :class="tab==='login' ? 'bg-white dark:bg-slate-800 shadow text-violet-600' : 'text-slate-500'"
+                class="flex-1 py-2.5 rounded-lg font-medium text-sm transition">
+          登录
+        </button>
+        <button @click="tab='register'"
+                :class="tab==='register' ? 'bg-white dark:bg-slate-800 shadow text-violet-600' : 'text-slate-500'"
+                class="flex-1 py-2.5 rounded-lg font-medium text-sm transition">
+          注册
+        </button>
+      </div>
+
+      <!-- Heading -->
+      <div class="mb-8" x-show="tab==='login'">
+        <h2 class="text-2xl font-bold text-slate-900">欢迎回来 👋</h2>
+        <p class="text-sm text-slate-500 mt-1">登录账号继续你的创作之旅</p>
+      </div>
+      <div class="mb-8" x-show="tab==='register'" style="display:none;">
+        <h2 class="text-2xl font-bold text-slate-900">免费开始创作 🚀</h2>
+        <p class="text-sm text-slate-500 mt-1">注册即送 30 条视频配额</p>
+      </div>
+
+      <!-- Social login -->
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <button class="flex items-center justify-center py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <i class="icon-message-circle text-green-500"></i>
+        </button>
+        <button class="flex items-center justify-center py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <span class="text-sm font-bold text-blue-500">QQ</span>
+        </button>
+        <button class="flex items-center justify-center py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <span class="text-sm font-bold text-red-500">微博</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3 mb-6">
+        <div class="flex-1 h-px bg-slate-200"></div>
+        <span class="text-xs text-slate-400">或用邮箱登录</span>
+        <div class="flex-1 h-px bg-slate-200"></div>
+      </div>
+
+      <!-- Login form -->
+      <form x-show="tab==='login'" @submit.prevent="loading=true; setTimeout(()=>{loading=false; window.location='index.html'},1200)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">邮箱 / 手机号</label>
+          <div class="relative">
+            <i class="icon-mail absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" x-model="email" required
+                   class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-slate-900"
+                   placeholder="you@example.com" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">密码</label>
+          <div class="relative">
+            <i class="icon-lock absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="password" x-model="password" required
+                   class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-slate-900"
+                   placeholder="••••••••" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-sm">
+          <label class="flex items-center gap-2 text-slate-600 cursor-pointer">
+            <input type="checkbox" class="rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+            <span>记住我</span>
+          </label>
+          <a href="#" class="text-violet-600 hover:underline">忘记密码？</a>
+        </div>
+
+        <button type="submit" :disabled="loading"
+                class="w-full py-3 brand-gradient text-white font-semibold rounded-xl hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-2">
+          <span x-show="!loading">登录</span>
+          <span x-show="loading" style="display:none;" class="flex items-center gap-2">
+            <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            登录中...
+          </span>
+        </button>
+      </form>
+
+      <!-- Register form -->
+      <form x-show="tab==='register'" style="display:none;" @submit.prevent="loading=true; setTimeout(()=>{loading=false; window.location='index.html'},1200)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">邮箱</label>
+          <div class="relative">
+            <i class="icon-mail absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="email" required
+                   class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-slate-900"
+                   placeholder="you@example.com" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">手机号</label>
+          <div class="relative">
+            <i class="icon-smartphone absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="tel" required
+                   class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-slate-900"
+                   placeholder="138 0000 0000" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">验证码</label>
+          <div class="flex gap-3">
+            <input type="text" required maxlength="6"
+                   class="flex-1 px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-slate-900"
+                   placeholder="6 位数字" />
+            <button type="button" class="px-4 py-3 text-sm text-violet-600 border border-violet-200 rounded-xl hover:bg-violet-50 whitespace-nowrap">
+              获取验证码
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">设置密码</label>
+          <div class="relative">
+            <i class="icon-lock absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="password" required
+                   class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-slate-900"
+                   placeholder="至少 8 位" />
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2 text-xs text-slate-500 cursor-pointer">
+          <input type="checkbox" required class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+          <span>我已阅读并同意 <a href="#" class="text-violet-600 hover:underline">《用户协议》</a> 和 <a href="#" class="text-violet-600 hover:underline">《隐私政策》</a></span>
+        </label>
+
+        <button type="submit" :disabled="loading"
+                class="w-full py-3 brand-gradient text-white font-semibold rounded-xl hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-2">
+          <span x-show="!loading">注册并领取 30 条配额</span>
+          <span x-show="loading" style="display:none;" class="flex items-center gap-2">
+            <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            注册中...
+          </span>
+        </button>
+      </form>
+
+      <!-- Pricing tease -->
+      <div class="mt-8 p-4 bg-gradient-to-br from-violet-50 to-fuchsia-50 rounded-2xl border border-violet-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full brand-gradient flex items-center justify-center text-white">
+            <i class="icon-crown"></i>
+          </div>
+          <div class="flex-1">
+            <div class="text-sm font-semibold text-slate-900">PRO 会员 ¥39/月</div>
+            <div class="text-xs text-slate-500">每日 30 条视频 · 4K 高清 · 去水印</div>
+          </div>
+          <button class="text-xs px-3 py-1.5 brand-gradient text-white rounded-lg hover:opacity-90">
+            升级
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-400 mt-6">
+        登录即代表你同意我们的服务条款 · 受 SSL 加密保护
+      </p>
+    </div>
+  </div>
+</body>
+</html>
