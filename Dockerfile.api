@@ -1,0 +1,40 @@
+# SaaS backend (FastAPI + uvicorn) — separate from upstream streamlit Dockerfile.
+# Build: docker build -f Dockerfile.api -t videoforge-api .
+# Run:   docker run -p 8080:8080 -v $(pwd)/storage:/MoneyPrinterTurbo/storage videoforge-api
+
+FROM python:3.11-slim-bullseye
+
+WORKDIR /MoneyPrinterTurbo
+
+RUN chmod 777 /MoneyPrinterTurbo
+
+ENV PYTHONPATH="/MoneyPrinterTurbo" \
+    PIP_USE_OFFICIAL=1
+
+# System deps: ffmpeg + imagemagick (required by moviepy + subtitle rendering)
+# Use default Debian mirrors — Vercel/Railway/Fly builders are outside China.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        imagemagick \
+        ffmpeg \
+    && sed -i '/<policy domain="path" rights="none" pattern="@\*"/d' \
+        /etc/ImageMagick-6/policy.xml \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python deps from requirements.txt
+COPY requirements.txt ./
+RUN pip install --no-cache-dir --retries 3 --timeout 60 -r requirements.txt
+
+# Copy app code, frontend web/, docs, resource/
+COPY . .
+
+# Persistent runtime dirs (overridden by volume mount in prod)
+RUN mkdir -p storage/tasks storage/billing storage/cache_videos storage/local_materials storage/local_videos
+
+EXPOSE 8080
+
+# listen_host=0.0.0.0 is the default in config.py; PORT env var overrides listen_port
+ENV listen_port=8080 \
+    listen_host=0.0.0.0
+
+CMD ["python3", "main.py"]

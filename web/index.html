@@ -1486,7 +1486,9 @@ function app() {
     videoUrl: '',
     videoFilename: '',
     genDuration: 0,
-    apiBase: 'http://127.0.0.1:8080',
+    apiBase: (typeof window !== 'undefined' && window.location.hostname === '127.0.0.1')
+      ? 'http://127.0.0.1:8080'
+      : (window.localStorage.getItem('mpt_api_base') || 'https://videoforge-api.fly.dev'),
     localMaterialPool: [
       'cached_101.mp4','cached_102.mp4','cached_103.mp4','cached_104.mp4','cached_105.mp4',
       'cached_106.mp4','cached_107.mp4','cached_108.mp4','cached_109.mp4','cached_110.mp4',

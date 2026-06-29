@@ -184,6 +184,16 @@ azure = _cfg.get("azure", {})
 siliconflow = _cfg.get("siliconflow", {})
 elevenlabs = _cfg.get("elevenlabs", {})
 paddle = _cfg.get("paddle", {})
+
+# Env var overrides for PaaS deployment (config.toml is .dockerignored).
+# Precedence: env var > config.toml value.
+if os.getenv("PADDLE_API_KEY"):
+    paddle["api_key"] = os.getenv("PADDLE_API_KEY")
+if os.getenv("PADDLE_WEBHOOK_SECRET"):
+    paddle["webhook_secret"] = os.getenv("PADDLE_WEBHOOK_SECRET")
+if os.getenv("PADDLE_ENVIRONMENT"):
+    paddle["environment"] = os.getenv("PADDLE_ENVIRONMENT")
+
 ui = _cfg.get(
     "ui",
     {
@@ -196,6 +206,10 @@ hostname = socket.gethostname()
 log_level = _cfg.get("log_level", "DEBUG")
 listen_host = _cfg.get("listen_host", "0.0.0.0")
 listen_port = _cfg.get("listen_port", 8080)
+# PaaS platforms (Fly.io / Render / Railway / Heroku) inject PORT env var.
+# Honor it over config.toml so the same image runs everywhere.
+listen_port = int(os.getenv("PORT", listen_port))
+listen_host = os.getenv("LISTEN_HOST", listen_host)
 project_name = _cfg.get("project_name", "MoneyPrinterTurbo")
 project_description = _cfg.get(
     "project_description",
