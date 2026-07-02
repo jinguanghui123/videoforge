@@ -4,6 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>视频工厂 · 创作中心</title>
+  <!-- Mock backend: activated by ?mock=1 in URL. Must load BEFORE Alpine. -->
+  <script>
+    (function () {
+      if (new URLSearchParams(location.search).get('mock') !== '1') return;
+      var s = document.createElement('script');
+      s.src = 'mock.js';
+      s.async = false;  // block Alpine until mock is patched
+      document.head.appendChild(s);
+      document.addEventListener('DOMContentLoaded', function () {
+        var banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;'
+          + 'background:#f59e0b;color:#000;font-size:12px;font-weight:600;'
+          + 'padding:4px 12px;text-align:center;font-family:system-ui,sans-serif;';
+        banner.textContent = '🧪 MOCK 模式 · 所有数据均为模拟，不会真正生成视频';
+        document.body.appendChild(banner);
+        document.body.style.paddingTop = '24px';
+      });
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
@@ -724,7 +743,7 @@
           <template x-for="item in filteredHistory" :key="item.task_id">
             <div class="bg-white rounded-2xl border border-zinc-200 overflow-hidden hover:shadow-lg transition flex flex-col group">
               <div class="aspect-video bg-zinc-100 relative cursor-pointer" @click="playVideo(item)">
-                <img :src="apiBase + item.thumbnail" :alt="item.subject" loading="lazy"
+                <img :src="absUrl(item.thumbnail)" :alt="item.subject" loading="lazy"
                      class="w-full h-full object-cover transition group-hover:scale-105" />
                 <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                   <span class="text-white text-3xl">▶</span>
@@ -745,7 +764,7 @@
                 <div class="mt-2 flex gap-2">
                   <button @click="openStoryboard([item.task_id])"
                     class="flex-1 text-[11px] py-1.5 rounded bg-violet-50 text-violet-700 hover:bg-violet-100 font-medium">🎨 分镜画板</button>
-                  <a :href="apiBase + item.video_url" :download="item.task_id.slice(0,8)+'.mp4'"
+                  <a :href="absUrl(item.video_url)" :download="item.task_id.slice(0,8)+'.mp4'"
                     class="text-[11px] py-1.5 px-2 rounded bg-zinc-100 text-zinc-600 hover:bg-zinc-200" title="下载">⬇</a>
                 </div>
                 <button @click="quickRegenerate(item)"
@@ -1665,7 +1684,7 @@ function app() {
         this.musicPlaying = false;
         return;
       }
-      audio.src = `${this.apiBase}${t.url}`;
+      audio.src = this.absUrl(t.url);
       audio.play().then(() => {
         this.musicCurrentTrack = t;
         this.musicPlaying = true;
@@ -1703,6 +1722,17 @@ function app() {
     downloadSrt() {
       const tid = this.currentBoardTaskId();
       if (!tid) return;
+      // mock 模式下后端不存在，window.open 会打开空标签页；改为本地生成示例 srt。
+      if (window.__MOCK_ACTIVE__) {
+        const srt = '1\n00:00:00,000 --> 00:00:03,000\n这是 mock 模式生成的示例字幕。\n';
+        const blob = new Blob([srt], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (tid.slice(0, 8) || 'video') + '.srt';
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(a.href);
+        return;
+      }
       window.open(`${this.apiBase}/api/v1/storyboard/${tid}/srt`, '_blank');
     },
     async switchBoardTab(i) {
@@ -2048,8 +2078,13 @@ function app() {
       else this.videoFavorites.push(taskId);
       localStorage.setItem('mpt_video_favs', JSON.stringify(this.videoFavorites));
     },
+    absUrl(u) {
+      // 兼容绝对 URL（mock 返回 https://...）与相对路径（真后端返回 /tasks/...）。
+      // 与本文件既有的 startsWith('http') 守卫写法保持一致。
+      return (u && /^https?:\/\//.test(u)) ? u : (this.apiBase + u);
+    },
     playVideo(item) {
-      this.videoUrl = this.apiBase + item.video_url;
+      this.videoUrl = this.absUrl(item.video_url);
       this.videoFilename = item.subject.slice(0, 20) + '.mp4';
       this.currentTaskId = item.task_id;
       this.resultOpen = true;
